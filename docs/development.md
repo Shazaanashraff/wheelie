@@ -20,10 +20,12 @@ npm run tauri dev        # the real app, with the global hooks (Windows)
 npm run typecheck        # TypeScript, no emit
 npm test                 # all frontend and script tests
 npm run build            # typecheck + production web build into dist/
-npm run tauri build      # installer in src-tauri/target/release/bundle/nsis (Windows)
+npm run tauri build -- --config src-tauri/tauri.unsigned.conf.json   # installer in src-tauri/target/release/bundle/nsis (Windows)
 npm run icons            # redraw the app icons from the character sprite
 cargo test --manifest-path src-tauri/Cargo.toml   # Rust tests (Windows)
 ```
+
+Release builds are signed for the in-app updater with a key only the release workflow has, so local and CI builds pass `tauri.unsigned.conf.json`, which switches that signing off.
 
 The first `npm run tauri dev` also registers Wheelie to start with Windows. Turn that off in the app's **General** page if you do not want it.
 

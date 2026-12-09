@@ -63,6 +63,12 @@ async function devInvoke(cmd: string, args?: Record<string, unknown>): Promise<u
     case "shortcut_status":
       // Every shortcut free, unless a preview sets window.__shortcutStatus to show a clash.
       return (window as any).__shortcutStatus ?? ["alt+space", "ctrl+alt+space", "alt+shift+space"].map((s) => ({ id: s, taken: false, owner: null }));
+    case "update_status":
+    case "update_check":
+      // A preview can set window.__updateStatus to show the other states.
+      return (window as any).__updateStatus ?? { state: cmd === "update_check" ? "none" : "idle", version: null, error: null };
+    case "update_install":
+      return { state: "installing", version: (window as any).__updateStatus?.version ?? null, error: null };
     case "autostart_get":
       return devAutostart;
     case "autostart_set":

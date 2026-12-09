@@ -9,6 +9,7 @@ mod notes;
 mod notes_core;
 #[allow(dead_code)]
 mod trigger;
+mod updater;
 mod winutil;
 
 use std::sync::mpsc::{self, Receiver};
@@ -372,12 +373,17 @@ fn main() {
             // Starting Wheelie again (from the Start menu, say) brings the app forward.
             show_studio(app);
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             set_trigger_config,
             overlay_mode,
             hotkey::shortcut_status,
+            updater::set_auto_update,
+            updater::update_status,
+            updater::update_check,
+            updater::update_install,
             overlay_prepare,
             focus_window,
             hide_window,
@@ -420,6 +426,7 @@ fn main() {
 
             clip::spawn(app.handle().clone(), app.state::<AppState>().clip.clone());
             warn_about_shortcut_clash(app);
+            updater::spawn(app.handle().clone());
 
             // First ever launch: start with Windows from now on (changeable in the app), and
             // greet the user with the app. After that, a start at login stays out of the way in

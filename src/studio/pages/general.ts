@@ -4,6 +4,7 @@ import { h } from "../../core/dom.ts";
 import { DEFAULT_SETTINGS, KEYBOARD_LABELS, defaultSlots, type Keyboard } from "../../core/model.ts";
 import { confirmButton, group, row, select, setSwitch, toggle } from "../../core/ui.ts";
 import { shortcutNotice, watchShortcuts } from "../clash.ts";
+import { updatesGroup } from "../updates.ts";
 import type { Page, StudioCtx } from "../ctx.ts";
 
 export function general(ctx: StudioCtx): Page {
@@ -17,6 +18,7 @@ export function general(ctx: StudioCtx): Page {
   // Which shortcuts other apps hold: the dropdown says so, and a card explains a clash.
   let statuses: ShortcutStatus[] = [];
   const notice = shortcutNotice(ctx, () => render());
+  const updates = updatesGroup(ctx); // built once, so its live status survives re-renders
   const stopWatch = watchShortcuts((st) => {
     statuses = st;
     render();
@@ -46,12 +48,13 @@ export function general(ctx: StudioCtx): Page {
         row("Notes", h("button", { class: "btn", onClick: async () => void invoke("open_target", { target: await invoke<string>("notes_dir") }) }, "Open notes folder"), "Notes are plain .txt files in Documents\\Wheelie Notes."),
       ),
       group("Reset", row("Reset all settings", confirmButton("Reset…", "Click again to reset", () => (ctx.update({ ...DEFAULT_SETTINGS, slots: defaultSlots() }), render())), "Themes, ring slots, triggers and voice go back to the defaults. Your notes are untouched.")),
+      updates.el,
       group("About", row("Wheelie", version, "A radial wheel for Windows."), row("Quit", h("button", { class: "btn danger-btn", onClick: () => void invoke("quit_app") }, "Quit Wheelie"), "Stops the wheel until you start Wheelie again.")),
     );
   }
   render();
   return {
     el: h("div", { class: "page" }, h("header", { class: "page-head" }, h("h1", {}, "General")), notice.el, body),
-    destroy: () => (stopWatch(), notice.destroy()),
+    destroy: () => (stopWatch(), notice.destroy(), updates.destroy()),
   };
 }

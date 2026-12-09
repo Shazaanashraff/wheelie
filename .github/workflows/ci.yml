@@ -45,7 +45,8 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: cargo test --manifest-path src-tauri/Cargo.toml
-      - run: npx tauri build
+      # Unsigned: only release builds have the updater signing key (see docs/releasing.md).
+      - run: npx tauri build --config src-tauri/tauri.unsigned.conf.json
 
       # Test builds, for trying a pull request. Real releases come from release.yml.
       - uses: actions/upload-artifact@v4
