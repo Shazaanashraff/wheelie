@@ -20,6 +20,13 @@ export type Motion = "full" | "subtle" | "off";
 export type VoiceModel = "tiny.en" | "base.en" | "tiny";
 export type Keyboard = "alt+space" | "ctrl+alt+space" | "alt+shift+space" | "off";
 export type OpenAt = "pointer" | "center";
+export type ToastPos = "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right";
+export type ToastScreen = "pointer" | "main";
+
+export const TOAST_POSITIONS: readonly ToastPos[] = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
+/** Seconds a reminder stays up; 0 means until it is dismissed. */
+export const TOAST_STAYS: readonly number[] = [5, 10, 30, 0];
+export const TOAST_MARGIN_MAX = 80;
 
 /** The keyboard triggers on offer, with how they are written for people. */
 export const KEYBOARD_LABELS: Record<Exclude<Keyboard, "off">, string> = {
@@ -44,6 +51,17 @@ export interface Settings {
   openAt: OpenAt;
   /** Download and install new versions from GitHub Releases by itself. */
   autoUpdate: boolean;
+  /** Pop up a card when a to-do reaches its reminder time. */
+  toastOn: boolean;
+  /** Where on the screen the card appears. */
+  toastPos: ToastPos;
+  /** Gap between the card and the screen edge, in px (0 to TOAST_MARGIN_MAX). */
+  toastMargin: number;
+  /** Seconds the card stays up, or 0 to keep it until dismissed. */
+  toastStay: number;
+  /** Which monitor the card appears on when there are several. */
+  toastScreen: ToastScreen;
+  toastSound: boolean;
   slots: SlotList;
   voiceModel: VoiceModel;
 }
@@ -64,6 +82,12 @@ export const DEFAULT_SETTINGS: Settings = {
   mouse: "middle",
   openAt: "pointer",
   autoUpdate: true,
+  toastOn: true,
+  toastPos: "top-right",
+  toastMargin: 16,
+  toastStay: 10,
+  toastScreen: "pointer",
+  toastSound: true,
   slots: defaultSlots(),
   voiceModel: "tiny.en",
 };
@@ -120,6 +144,12 @@ export function migrate(raw: unknown, toolIds: readonly string[], themeIds: read
     mouse: oneOf(r.mouse, ["middle", "x1", "x2", "off"], d.mouse),
     openAt: oneOf(r.openAt, ["pointer", "center"], d.openAt),
     autoUpdate: typeof r.autoUpdate === "boolean" ? r.autoUpdate : d.autoUpdate,
+    toastOn: typeof r.toastOn === "boolean" ? r.toastOn : d.toastOn,
+    toastPos: oneOf(r.toastPos, TOAST_POSITIONS, d.toastPos),
+    toastMargin: typeof r.toastMargin === "number" && Number.isFinite(r.toastMargin) ? Math.round(Math.min(TOAST_MARGIN_MAX, Math.max(0, r.toastMargin))) : d.toastMargin,
+    toastStay: TOAST_STAYS.includes(r.toastStay) ? r.toastStay : d.toastStay,
+    toastScreen: oneOf(r.toastScreen, ["pointer", "main"], d.toastScreen),
+    toastSound: typeof r.toastSound === "boolean" ? r.toastSound : d.toastSound,
     slots: slots === undefined ? defaultSlots() : normalizeSlots(slots, toolIds),
     voiceModel: oneOf(r.voiceModel, ["tiny.en", "base.en", "tiny"], d.voiceModel),
   };

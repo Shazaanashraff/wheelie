@@ -1,0 +1,29 @@
+/* The reminder pop-up window. The window itself is transparent and sized to its cards by Rust. */
+body.toast { background: transparent; overflow: hidden; }
+#stack { position: absolute; top: 0; left: 0; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+.toast-card {
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 12px 0;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: opacity 160ms, transform 240ms var(--ease-out);
+}
+.toast-card.enter, .toast-card.leave { opacity: 0; }
+body[data-h="right"] .toast-card.enter, body[data-h="right"] .toast-card.leave { transform: translateX(28px); }
+body[data-h="left"] .toast-card.enter, body[data-h="left"] .toast-card.leave { transform: translateX(-28px); }
+body[data-h="center"][data-v="top"] .toast-card.enter, body[data-h="center"][data-v="top"] .toast-card.leave { transform: translateY(-20px); }
+body[data-h="center"][data-v="bottom"] .toast-card.enter, body[data-h="center"][data-v="bottom"] .toast-card.leave { transform: translateY(20px); }
+
+.toast-top { display: flex; align-items: flex-start; gap: 10px; }
+.toast-icon { flex: none; width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.toast-main { flex: 1; min-width: 0; }
+.toast-kicker { font-size: 11.5px; color: var(--muted); }
+.toast-text { margin-top: 1px; font-weight: 600; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.toast-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.toast-actions .btn { min-width: 0; padding: 6px 12px; font-size: 12.5px; }
+.toast-bar { height: 3px; margin: 12px -12px 0; background: var(--bg3); }
+.toast-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+.toast-more { align-self: center; font-size: 12px; color: var(--muted); background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; }

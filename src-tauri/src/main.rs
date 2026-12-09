@@ -10,6 +10,7 @@ mod notes_core;
 #[allow(dead_code)]
 mod trigger;
 mod updater;
+mod toast;
 mod winutil;
 
 use std::sync::mpsc::{self, Receiver};
@@ -64,7 +65,7 @@ struct OpenInfo {
     scale: f64,
 }
 
-fn monitor_at(win: &WebviewWindow, x: i32, y: i32) -> Option<tauri::Monitor> {
+pub(crate) fn monitor_at(win: &WebviewWindow, x: i32, y: i32) -> Option<tauri::Monitor> {
     let mons = win.available_monitors().ok()?;
     mons.into_iter()
         .find(|m| {
@@ -443,3 +444,6 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running Wheelie");
 }
+            toast::toast_layout,
+            toast::toast_hide,
+            toast::toast_open_list,

@@ -13,7 +13,7 @@ mod imp {
         VK_CONTROL, VK_MENU, VK_SHIFT,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowThreadProcessId, SetCursorPos,
+        GetForegroundWindow, GetWindowThreadProcessId, SetCursorPos, ShowWindow, SW_SHOWNOACTIVATE,
     };
 
     /// Windows only lets the foreground app take focus. Temporarily sharing
@@ -93,6 +93,19 @@ mod imp {
         }
     }
 
+    /// Show a window without making it the foreground window, so a pop-up never takes the
+    /// keystrokes meant for whatever the user is typing in.
+    pub fn show_without_focus(win: &tauri::WebviewWindow) {
+        match win.hwnd() {
+            Ok(hwnd) => unsafe {
+                ShowWindow(hwnd.0 as _, SW_SHOWNOACTIVATE);
+            },
+            Err(_) => {
+                let _ = win.show();
+            }
+        }
+    }
+
     /// Password managers mark their clipboard writes with this format so that
     /// clipboard history tools skip them.
     pub fn clipboard_excluded() -> bool {
@@ -115,6 +128,9 @@ mod imp {
         0
     }
     pub fn set_cursor_pos(_x: i32, _y: i32) {}
+    pub fn show_without_focus(win: &tauri::WebviewWindow) {
+        let _ = win.show();
+    }
     pub fn clipboard_excluded() -> bool {
         false
     }

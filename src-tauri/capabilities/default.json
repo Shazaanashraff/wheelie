@@ -4,7 +4,8 @@
   "description": "Permissions for the Wheelie windows",
   "windows": [
     "main",
-    "studio"
+    "studio",
+    "toast"
   ],
   "permissions": [
     "core:default",

@@ -51,6 +51,30 @@ test("automatic updates are on unless switched off", () => {
   assert.equal(migrate({ autoUpdate: "no" }, TOOLS, THEMES).autoUpdate, true);
 });
 
+test("reminder pop-ups default to the top right, on, for 10 seconds", () => {
+  const s = migrate({}, TOOLS, THEMES);
+  assert.equal(s.toastOn, true);
+  assert.equal(s.toastPos, "top-right");
+  assert.equal(s.toastMargin, 16);
+  assert.equal(s.toastStay, 10);
+  assert.equal(s.toastScreen, "pointer");
+  assert.equal(s.toastSound, true);
+});
+
+test("reminder pop-up settings are kept when valid and repaired when not", () => {
+  const ok = migrate({ toastOn: false, toastPos: "bottom-left", toastMargin: 40, toastStay: 0, toastScreen: "main", toastSound: false }, TOOLS, THEMES);
+  assert.deepEqual([ok.toastOn, ok.toastPos, ok.toastMargin, ok.toastStay, ok.toastScreen, ok.toastSound], [false, "bottom-left", 40, 0, "main", false]);
+  const bad = migrate({ toastOn: "yes", toastPos: "middle", toastMargin: "wide", toastStay: 7, toastScreen: "tv", toastSound: 1 }, TOOLS, THEMES);
+  assert.deepEqual([bad.toastOn, bad.toastPos, bad.toastMargin, bad.toastStay, bad.toastScreen, bad.toastSound], [true, "top-right", 16, 10, "pointer", true]);
+});
+
+test("the pop-up distance from the edge is clamped to 0..80 and rounded", () => {
+  assert.equal(migrate({ toastMargin: -5 }, TOOLS, THEMES).toastMargin, 0);
+  assert.equal(migrate({ toastMargin: 500 }, TOOLS, THEMES).toastMargin, 80);
+  assert.equal(migrate({ toastMargin: 12.6 }, TOOLS, THEMES).toastMargin, 13);
+  assert.equal(migrate({ toastMargin: NaN }, TOOLS, THEMES).toastMargin, 16);
+});
+
 test("Alt + Shift + Space is a keyboard trigger", () => {
   assert.equal(migrate({ keyboard: "alt+shift+space" }, TOOLS, THEMES).keyboard, "alt+shift+space");
   assert.equal(migrate({ keyboard: "win+space" }, TOOLS, THEMES).keyboard, "alt+space");

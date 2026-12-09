@@ -22,11 +22,12 @@ export default defineConfig({
   plugins: [dropDuplicateOrtWasm()],
   publicDir: galleryOnly ? false : "public",
   server: { port: 1420, strictPort: true },
-  // Two pages: the quick-touch overlay (index.html) and the Wheelie app window (studio.html).
+  // Three pages: the quick-touch overlay (index.html), the Wheelie app window (studio.html) and the
+  // reminder pop-up window (toast.html).
   build: {
     target: "es2022",
     outDir: galleryOnly ? "dist-gallery" : "dist",
     emptyOutDir: true,
-    rollupOptions: { input: galleryOnly ? { gallery: resolve(__dirname, "gallery.html") } : { main: resolve(__dirname, "index.html"), studio: resolve(__dirname, "studio.html") } },
+    rollupOptions: { input: galleryOnly ? { gallery: resolve(__dirname, "gallery.html") } : { main: resolve(__dirname, "index.html"), studio: resolve(__dirname, "studio.html"), toast: resolve(__dirname, "toast.html") } },
   },
 });

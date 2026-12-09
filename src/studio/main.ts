@@ -15,6 +15,7 @@ import { appearance } from "./pages/appearance.ts";
 import { general } from "./pages/general.ts";
 import { home } from "./pages/home.ts";
 import { library } from "./pages/library.ts";
+import { remindersPage } from "./pages/reminders.ts";
 import { ringPage } from "./pages/ring.ts";
 import { voicePage } from "./pages/voice.ts";
 
@@ -29,6 +30,7 @@ const PAGES: { id: PageId; label: string; icon: string; build: (c: StudioCtx) =>
   { id: "ring", label: "Ring", icon: "ring", build: ringPage },
   { id: "library", label: "Library", icon: "apps", build: library },
   { id: "voice", label: "Voice", icon: "voice", build: voicePage },
+  { id: "reminders", label: "Reminders", icon: "bell", build: remindersPage },
   { id: "general", label: "General", icon: "settings", build: general },
 ];
 

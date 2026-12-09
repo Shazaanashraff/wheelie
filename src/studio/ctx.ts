@@ -1,6 +1,6 @@
 import type { Settings } from "../core/model.ts";
 
-export type PageId = "home" | "appearance" | "ring" | "library" | "voice" | "general";
+export type PageId = "home" | "appearance" | "ring" | "library" | "voice" | "reminders" | "general";
 
 export interface StudioCtx {
   readonly settings: Settings;

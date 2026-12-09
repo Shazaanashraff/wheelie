@@ -40,7 +40,7 @@ export function fmtSec(sec: number): string {
   return hh ? `${hh}:${p(Math.floor(sec / 60) % 60)}:${p(sec % 60)}` : `${p(Math.floor(sec / 60))}:${p(sec % 60)}`;
 }
 
-function beep() {
+export function beep() {
   try {
     const ac = new AudioContext();
     [0, 0.25, 0.5].forEach((t) => {

@@ -42,6 +42,23 @@
         "resizable": true,
         "useHttpsScheme": true,
         "backgroundColor": "#14161b"
+      },
+      {
+        "label": "toast",
+        "title": "Wheelie reminder",
+        "url": "toast.html",
+        "width": 360,
+        "height": 120,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "focusable": false,
+        "useHttpsScheme": true
       }
     ],
     "security": {

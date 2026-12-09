@@ -195,6 +195,20 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
 .todo-item:hover { background: var(--bg2); }
 .todo-text { flex: 1; word-break: break-word; }
 .todo-item.done .todo-text { color: var(--muted); text-decoration: line-through; }
+.todo-remind { padding: 2px 14px 8px; }
+.todo-remind-label { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.todo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.todo-pick { display: flex; gap: 8px; margin-top: 8px; }
+.todo-pick[hidden] { display: none; }
+.todo-when { flex: 1; min-width: 0; color-scheme: dark; }
+:root[data-scheme="light"] .todo-when { color-scheme: light; }
+.todo-when[aria-invalid="true"] { border-color: var(--danger); }
+.todo-block { border-radius: 8px; }
+.todo-edit { padding: 2px 8px 10px 36px; }
+.todo-due { flex: none; font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.todo-due.overdue { color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.todo-item .icon-btn.on, .todo-bell.on { color: var(--accent); }
+.todo-bell { flex: none; padding: 9px; }
 
 /* ---------- units ---------- */
 .units-result { font-size: 28px; color: var(--accent); margin: 12px 0 4px; word-break: break-all; }

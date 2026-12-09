@@ -2,14 +2,19 @@
 
 Wheelie is a [Tauri 2](https://tauri.app) app: a small Rust core hosting a web UI in WebView2. The UI is plain TypeScript with no framework.
 
-## Two windows
+## Three windows
 
 | Window | Entry | Purpose |
 | --- | --- | --- |
 | **Overlay** (`main`) | `index.html`, `src/overlay/main.ts` | The wheel and tool panels. Transparent, always on top, no taskbar entry, shown only while in use. Starts instantly and stays out of the way. |
 | **App** (`studio`) | `studio.html`, `src/studio/main.ts` | A normal window for everything that is customised: themes, ring slots, tool library, voice, startup. Closing it hides it; Quit is in the tray. |
+| **Reminder** (`toast`) | `toast.html`, `src/toast/main.ts` | The pop-up for to-do reminders. Transparent, always on top, not focusable, hidden until a task reaches its time. |
 
-Both load the same styles and share one settings store. The app writes settings to `localStorage`; the overlay listens for the `storage` event and re-applies them, so changes show up on the wheel immediately and without any message passing through Rust.
+All load the same styles and share one settings store. The app writes settings to `localStorage`; the other windows listen for the `storage` event and re-apply them, so changes show up on the wheel immediately and without any message passing through Rust.
+
+## Reminders
+
+A to-do can carry a reminder time (`due` on the saved item; `tools/todoDue.ts` has the pure logic and is unit tested). The overlay cannot show the pop-up, because it is a fixed window that is moved around the ring on every open, so reminders have a window of their own. The **toast page loads at start-up and owns the whole feature**: once a second it looks for tasks that are past their time and not yet shown, marks them shown, and draws a card for each (Done, Snooze, Open list, dismiss; hovering pauses the countdown). Rust only places the window (`toast.rs`): the page measures its cards and calls `toast_layout` with the size, the chosen position (six spots), the distance from the edge and which screen, and Rust puts it there inside the monitor's work area, so the bottom spots clear the taskbar, then shows it without taking focus. The Reminders page in the app changes the position and the like through the same settings store; "Send a test" is just a `todo.test` key written to `localStorage` that the toast page reacts to. The to-do panel and the toast page both edit the same saved list from different webviews, so each action reads the list before writing (`updateItems`).
 
 ## How the wheel opens
 
@@ -48,6 +53,7 @@ src-tauri/src/
 
 src/
   core/          Shared by every window
+  toast.rs       Where the reminder pop-up goes: corner maths (tested) and the show/hide commands
     model.ts       Settings and the slot model, with migration from older settings
     themes.ts      Theme palettes, accent and contrast logic, applying appearance
     motion.ts      Spring physics: live springs, and springs baked into CSS easings
@@ -70,6 +76,7 @@ src/
   voice/         Recorder, Whisper worker, dictation controller
   styles/        base.css, icons.css
 ```
+  toast/         The reminder pop-up window
 
 ## Theming
 

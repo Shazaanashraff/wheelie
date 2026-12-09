@@ -70,6 +70,7 @@ export const UI_ICONS: Record<string, string> = {
   check: `<path d="M5 12.5l4.5 4.5L19 7"/>`,
   chevron: `<path d="M9 6l6 6-6 6"/>`,
   stop: `<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor"/>`,
+  bell: `<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2H5z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>`,
 };
 
 /** Back-compat lookup used by older call sites. */
