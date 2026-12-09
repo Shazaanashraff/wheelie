@@ -8,6 +8,7 @@ import { ringSlots, type Settings, type Slot } from "../core/model.ts";
 import { loop, setMotionLevel } from "../core/motion.ts";
 import { panelIn, panelOut } from "./panelmotion.ts";
 import { hitTest, renderRing, type RingView, type Slice } from "./ring.ts";
+import { clickTest } from "./ringmath.ts";
 import { loadSettings } from "../core/settingsStore.ts";
 import { applyAppearance } from "../core/themes.ts";
 import { watchAlarms } from "../tools/clock.ts";
@@ -34,6 +35,8 @@ interface OpenPayload {
   by0: number;
   bx1: number;
   by1: number;
+  /** The monitor's DPI scale (older callers and the browser preview leave it out). */
+  scale?: number;
 }
 
 let mode: Mode = "idle";
@@ -45,6 +48,7 @@ let center = { x: 350, y: 350 };
 let screenBox: Box = { x0: -1e5, y0: -1e5, x1: 1e5, y1: 1e5 };
 let openedAt = 0;
 let sticky = false;
+let stickyAt = 0;
 let hover = -1;
 let cleanup: void | (() => void);
 let panelOpenedAt = 0;
@@ -58,6 +62,15 @@ let epoch = 0;
 const TAP_MS = 280;
 
 const dpr = () => window.devicePixelRatio || 1;
+/** Physical px per CSS px for the monitor the overlay is on, as Rust last reported it. */
+let scale = dpr();
+
+/**
+ * Tell the input hooks what is showing. While the ring waits for a click they answer number
+ * keys and Esc themselves, and while the ring waits or a panel is open, a click outside the
+ * window closes it. Both work even when Windows refused to give the overlay focus.
+ */
+const tell = (m: "idle" | "held" | "sticky" | "panel") => void invoke("overlay_mode", { mode: m });
 
 function currentSlices(): Slice[] {
   shown = ringSlots(settings.slots).filter((s) => s.kind === "launch" || byId.has(s.id));
@@ -68,7 +81,7 @@ function applySettings() {
   settings = loadSettings();
   applyAppearance(settings);
   setMotionLevel(settings.motion);
-  void invoke("set_trigger_config", { keyboard: settings.keyboard, mouse: settings.mouse });
+  void invoke("set_trigger_config", { keyboard: settings.keyboard, mouse: settings.mouse, openAt: settings.openAt });
 }
 
 const ctx: ToolCtx = {
@@ -80,7 +93,8 @@ const ctx: ToolCtx = {
 };
 
 function setPlacement(p: OpenPayload) {
-  const k = dpr();
+  scale = typeof p.scale === "number" && p.scale > 0 ? p.scale : dpr();
+  const k = scale;
   center = { x: p.x / k, y: p.y / k };
   const b = (v: number | undefined, fallback: number) => (typeof v === "number" ? v / k : fallback);
   screenBox = { x0: b(p.bx0, -1e5), y0: b(p.by0, -1e5), x1: b(p.bx1, 1e5), y1: b(p.by1, 1e5) };
@@ -100,6 +114,7 @@ async function hide() {
   mode = "idle";
   pinned = false;
   sticky = false;
+  tell("idle");
   runPanelCleanup();
   await (was === "panel" ? panelOut(panelEl) : view ? view.close() : Promise.resolve());
   if (mine !== epoch) return; // something opened while we were animating out
@@ -126,6 +141,7 @@ function openRing(p: OpenPayload) {
   mode = "ring";
   openedAt = performance.now();
   sticky = false;
+  tell("held");
   hover = -1;
   ringEl.hidden = false;
   view = renderRing(ringEl, slices, center.x, center.y);
@@ -146,6 +162,8 @@ async function activate(index: number) {
   const slot = shown[index];
   const v = view;
   if (!slot || !v || mode !== "ring") return;
+  sticky = false;
+  tell("held"); // the choice is made: number keys and outside clicks are no longer ours
   const from = v.slicePoint(index);
   const committing = v.commit(index);
   if (slot.kind === "tool") {
@@ -170,10 +188,20 @@ function releaseRing() {
   if (performance.now() - openedAt < TAP_MS) {
     // Quick tap: keep the ring up so you can click a tool or press its number.
     sticky = true;
+    stickyAt = performance.now();
+    tell("sticky");
     void invoke("focus_window");
     return;
   }
   void hide();
+}
+
+/** A click (or a second press of the trigger) while the ring waits: run the slice under it, or close. */
+function pickAt(x: number, y: number) {
+  if (mode !== "ring" || !sticky) return;
+  const i = clickTest(x - center.x, y - center.y, slices.length);
+  if (i >= 0) void activate(i);
+  else void hide();
 }
 
 // ----- panels ---------------------------------------------------------------
@@ -186,6 +214,7 @@ function openTool(id: string, from?: { x: number; y: number }) {
   mode = "panel";
   sticky = false;
   pinned = false;
+  tell("panel");
   panelEl.hidden = false;
   panelEl.getAnimations().forEach((a) => a.cancel());
   panelOpenedAt = performance.now();
@@ -207,7 +236,13 @@ function openTool(id: string, from?: { x: number; y: number }) {
   );
   const rect = placePanel(center, { w: tool.size[0], h: tool.size[1] }, screenBox, { w: window.innerWidth, h: window.innerHeight });
   Object.assign(panelEl.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
-  cleanup = tool.mount(body, ctx);
+  try {
+    cleanup = tool.mount(body, ctx);
+  } catch (err) {
+    // Show what went wrong rather than an empty panel that looks like nothing opened.
+    console.error(`wheelie: ${tool.id} failed to open`, err);
+    body.replaceChildren(h("p", { class: "notice" }, `${tool.name} could not open: ${err instanceof Error ? err.message : String(err)}`));
+  }
   panelIn(panelEl, rect, from);
   void invoke("focus_window");
 }
@@ -244,22 +279,19 @@ window.addEventListener("keydown", (e) => {
 // is not focused). Once focused (tap mode) the DOM events take over.
 window.addEventListener("pointermove", (e) => pointerAt(e.clientX, e.clientY));
 
-// In tap mode, click a slice to run it; clicking the hub or anywhere else closes the ring.
-document.addEventListener("click", (e) => {
-  if (mode !== "ring" || !sticky) return;
-  const i = hitTest(e.clientX - center.x, e.clientY - center.y, slices.length);
-  if (i >= 0) void activate(i);
-  else void hide();
-});
+// In tap mode, click a slice to run it; clicking the hub or anywhere off the ring closes it.
+document.addEventListener("click", (e) => pickAt(e.clientX, e.clientY));
 
 // Clicking outside the panel (the window around it is transparent) dismisses it.
 document.addEventListener("pointerdown", (e) => {
   if (mode === "panel" && !panelEl.contains(e.target as Node) && performance.now() - panelOpenedAt > 250) void hide();
 });
 
-// Clicking another app dismisses the panel too (ignoring focus churn right after opening).
+// Clicking another app dismisses the panel or the waiting ring too (ignoring focus churn right
+// after opening).
 window.addEventListener("blur", () => {
   if (mode === "panel" && !pinned && performance.now() - panelOpenedAt > 500) void hide();
+  else if (mode === "ring" && sticky && performance.now() - stickyAt > 300) void hide();
 });
 
 // Settings are changed in the Wheelie app window; pick them up live.
@@ -268,8 +300,19 @@ window.addEventListener("storage", (e) => {
 });
 
 void listen<OpenPayload>("ring:open", openRing);
-void listen<{ x: number; y: number }>("ring:move", (p) => pointerAt(p.x / dpr(), p.y / dpr()));
+void listen<{ x: number; y: number }>("ring:move", (p) => pointerAt(p.x / scale, p.y / scale));
 void listen("ring:close", releaseRing);
+// From the input hooks, see tell(): the trigger pressed again over the waiting ring, a number
+// key or Esc while it waits, and a click outside the window.
+void listen<{ x: number; y: number }>("ring:press", (p) => pickAt(p.x / scale, p.y / scale));
+void listen<number>("ring:pick", (i) => {
+  if (mode === "ring" && sticky && i < slices.length) void activate(i);
+});
+void listen("overlay:escape", () => void hide());
+void listen("overlay:outside", () => {
+  if (mode === "ring" && sticky) void hide();
+  else if (mode === "panel" && !pinned && performance.now() - panelOpenedAt > 250) void hide();
+});
 void listen<string>("app:open-tool", (id) => void openToolCentered(id));
 
 installDevTrigger();

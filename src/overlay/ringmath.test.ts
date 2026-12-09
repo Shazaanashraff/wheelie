@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { R_IN, R_OUT, hitTest, influence, polar, sliceAngle, sliceCenter } from "./ringmath.ts";
+import { CLICK_SLACK, R_IN, R_OUT, clickTest, hitTest, influence, polar, sliceAngle, sliceCenter } from "./ringmath.ts";
 
 const at = (i: number, n: number, r = 150) => {
   const [x, y] = polar(r, sliceAngle(i, n));
@@ -53,4 +53,13 @@ test("influence between two slices is shared evenly", () => {
 
 test("handles any slice count", () => {
   for (const n of [1, 2, 7]) assert.equal(influence(0, -150, n).length, n);
+});
+
+test("a click only picks a slice when it lands on the ring", () => {
+  assert.equal(clickTest(at(3, 8).x, at(3, 8).y, 8), 3);
+  assert.equal(clickTest(0, -(R_OUT + CLICK_SLACK - 1), 8), 0, "just past the rim still counts");
+  assert.equal(clickTest(0, -(R_OUT + CLICK_SLACK + 1), 8), -1, "further out closes the ring");
+  assert.equal(clickTest(300, 300, 8), -1);
+  assert.equal(clickTest(0, 0, 8), -1, "the hub");
+  assert.equal(hitTest(300, 300, 8) >= 0, true, "while holding, any direction still picks");
 });

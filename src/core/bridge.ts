@@ -60,6 +60,9 @@ async function devInvoke(cmd: string, args?: Record<string, unknown>): Promise<u
       const k = window.devicePixelRatio || 1;
       return { x: (innerWidth / 2) * k, y: (innerHeight / 2) * k, ...viewportBounds() };
     }
+    case "shortcut_status":
+      // Every shortcut free, unless a preview sets window.__shortcutStatus to show a clash.
+      return (window as any).__shortcutStatus ?? ["alt+space", "ctrl+alt+space", "alt+shift+space"].map((s) => ({ id: s, taken: false, owner: null }));
     case "autostart_get":
       return devAutostart;
     case "autostart_set":

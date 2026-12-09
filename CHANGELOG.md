@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **A warning when another app uses the same shortcut.** If PowerToys Run, Flow Launcher or any other app has claimed Wheelie's keyboard shortcut, the app's Home and General pages say so, name the other app when they can, explain how to fix it, and offer a one-click switch to a free shortcut. The shortcut dropdown marks the ones already taken. The first time a clash is found, Wheelie opens its window to show the warning.
+- **Alt + Shift + Space** as a keyboard trigger.
+- **Where it opens** in General: open the wheel at the pointer (as before) or in the centre of the screen, where the tool panels then open too.
+
+### Changed
+
+- Scroll bars are hidden throughout. Lists and pages still scroll with the mouse wheel, touchpad and keyboard.
+- With the ring left open after a quick tap, clicking anywhere off the ring now closes it. Before, a click anywhere outside the hub picked whichever slice pointed that way.
+
+### Fixed
+
+- Pressing the trigger again over a ring left open by a quick tap (most often the middle mouse button) opened a new ring at the pointer instead of the tool under it. It now opens that tool.
+- Number keys and Esc on a ring left open by a quick tap did nothing when Windows kept keyboard focus on another app. Wheelie now answers them itself.
+- Clicking another app did not always close an open panel or ring, because Windows had not given Wheelie focus. Any click outside Wheelie now closes it.
+- On a PC with monitors at different scaling, a ring opened on the other monitor could pick the wrong slice, or none, for a moment.
+- A tool that failed to load showed an empty panel. It now says what went wrong.
+
 ## [0.1.0-beta.1] - 2026-12-09
 
 ### Added

@@ -11,12 +11,14 @@ pub const VK_SPACE: u32 = 0x20;
 pub const VK_MENU: u32 = 0x12; // Alt
 pub const VK_LMENU: u32 = 0xA4;
 pub const VK_RMENU: u32 = 0xA5;
+pub const VK_ESCAPE: u32 = 0x1B;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Keyboard {
     Off,
     AltSpace,
     CtrlAltSpace,
+    AltShiftSpace,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -38,12 +40,15 @@ pub enum MouseBtn {
 pub struct Config {
     pub keyboard: Keyboard,
     pub mouse: Mouse,
+    /// Open the ring in the middle of the screen (the pointer jumps there) instead of at the pointer.
+    pub center: bool,
 }
 
 impl Config {
     pub const DEFAULT: Config = Config {
         keyboard: Keyboard::AltSpace,
         mouse: Mouse::Middle,
+        center: false,
     };
 }
 
@@ -55,7 +60,18 @@ impl Keyboard {
         match s {
             "alt+space" => Keyboard::AltSpace,
             "ctrl+alt+space" => Keyboard::CtrlAltSpace,
+            "alt+shift+space" => Keyboard::AltShiftSpace,
             _ => Keyboard::Off,
+        }
+    }
+
+    /// The settings id, as the UI stores it.
+    pub fn id(self) -> &'static str {
+        match self {
+            Keyboard::Off => "off",
+            Keyboard::AltSpace => "alt+space",
+            Keyboard::CtrlAltSpace => "ctrl+alt+space",
+            Keyboard::AltShiftSpace => "alt+shift+space",
         }
     }
 }
@@ -86,7 +102,79 @@ pub enum Event {
     Move { x: i32, y: i32 },
     /// Trigger released.
     Up,
+    /// A mouse button went down outside the overlay window while the ring or a panel waits for input.
+    Outside,
+    /// A number key (index 0..7) while the ring waits for a click.
+    Pick(u8),
+    /// Esc while the ring waits for a click.
+    Escape,
 }
+
+/// What the overlay is showing, as far as the input hooks need to know.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum OverlayMode {
+    Idle,
+    /// The ring is up while the trigger is held.
+    Held,
+    /// The ring stayed up after a quick tap and waits for a click or a number key.
+    Sticky,
+    /// A tool panel is open.
+    Panel,
+}
+
+impl OverlayMode {
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "held" => OverlayMode::Held,
+            "sticky" => OverlayMode::Sticky,
+            "panel" => OverlayMode::Panel,
+            _ => OverlayMode::Idle,
+        }
+    }
+}
+
+/// The overlay's mode and where its window is on screen (physical px). The UI sets the mode,
+/// the hooks read it.
+#[derive(Clone, Copy, Debug)]
+pub struct Overlay {
+    pub mode: OverlayMode,
+    /// Window rectangle: left, top, right, bottom.
+    pub rect: (i32, i32, i32, i32),
+}
+
+impl Overlay {
+    pub const fn new() -> Self {
+        Overlay { mode: OverlayMode::Idle, rect: (0, 0, 0, 0) }
+    }
+
+    pub fn contains(&self, (x, y): (i32, i32)) -> bool {
+        let (l, t, r, b) = self.rect;
+        x >= l && x < r && y >= t && y < b
+    }
+
+    /// A click at `pt` should dismiss what is showing: it is outside the window while the ring
+    /// waits for a click or a panel is open. Clicks inside the window are the page's to handle.
+    pub fn dismisses(&self, pt: (i32, i32)) -> bool {
+        matches!(self.mode, OverlayMode::Sticky | OverlayMode::Panel) && !self.contains(pt)
+    }
+
+    /// Keys the hooks answer themselves while the ring waits for a click: 1-8 (top row or number
+    /// pad) pick a slice and Esc closes. Done here, they work even when Windows refused to give
+    /// the ring keyboard focus.
+    pub fn sticky_key(&self, vk: u32) -> Option<Event> {
+        if self.mode != OverlayMode::Sticky {
+            return None;
+        }
+        match vk {
+            0x31..=0x38 => Some(Event::Pick((vk - 0x31) as u8)),
+            0x61..=0x68 => Some(Event::Pick((vk - 0x61) as u8)),
+            VK_ESCAPE => Some(Event::Escape),
+            _ => None,
+        }
+    }
+}
+
+pub static OVERLAY: Mutex<Overlay> = Mutex::new(Overlay::new());
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Source {
@@ -108,6 +196,7 @@ pub struct KeyInput {
     pub up: bool,
     pub alt: bool,
     pub ctrl: bool,
+    pub shift: bool,
     pub cursor: (i32, i32),
 }
 
@@ -132,8 +221,9 @@ impl Machine {
                 }
                 let combo = match cfg.keyboard {
                     Keyboard::Off => false,
-                    Keyboard::AltSpace => k.alt && !k.ctrl,
-                    Keyboard::CtrlAltSpace => k.alt && k.ctrl,
+                    Keyboard::AltSpace => k.alt && !k.ctrl && !k.shift,
+                    Keyboard::CtrlAltSpace => k.alt && k.ctrl && !k.shift,
+                    Keyboard::AltShiftSpace => k.alt && k.shift && !k.ctrl,
                 };
                 if combo && self.source == Source::None {
                     self.source = Source::Key;
@@ -197,13 +287,13 @@ impl Machine {
 mod tests {
     use super::*;
 
-    const ALT_SPACE: Config = Config { keyboard: Keyboard::AltSpace, mouse: Mouse::Middle };
+    const ALT_SPACE: Config = Config { keyboard: Keyboard::AltSpace, mouse: Mouse::Middle, center: false };
 
     fn space(up: bool, alt: bool, ctrl: bool) -> KeyInput {
-        KeyInput { vk: VK_SPACE, up, alt, ctrl, cursor: (100, 200) }
+        KeyInput { vk: VK_SPACE, up, alt, ctrl, shift: false, cursor: (100, 200) }
     }
     fn alt_up() -> KeyInput {
-        KeyInput { vk: VK_LMENU, up: true, alt: false, ctrl: false, cursor: (0, 0) }
+        KeyInput { vk: VK_LMENU, up: true, alt: false, ctrl: false, shift: false, cursor: (0, 0) }
     }
 
     #[test]
@@ -238,7 +328,7 @@ mod tests {
 
     #[test]
     fn ctrl_alt_space_mode() {
-        let cfg = Config { keyboard: Keyboard::CtrlAltSpace, mouse: Mouse::Off };
+        let cfg = Config { keyboard: Keyboard::CtrlAltSpace, mouse: Mouse::Off, center: false };
         let mut m = Machine::new();
         assert!(m.key(&cfg, space(false, true, false)).event.is_none());
         assert!(m.key(&cfg, space(false, true, true)).event.is_some());
@@ -260,7 +350,7 @@ mod tests {
 
     #[test]
     fn keyboard_off_never_triggers() {
-        let cfg = Config { keyboard: Keyboard::Off, mouse: Mouse::Off };
+        let cfg = Config { keyboard: Keyboard::Off, mouse: Mouse::Off, center: false };
         let mut m = Machine::new();
         assert!(!m.key(&cfg, space(false, true, false)).swallow);
     }
@@ -290,7 +380,7 @@ mod tests {
 
     #[test]
     fn x2_button_when_configured() {
-        let cfg = Config { keyboard: Keyboard::Off, mouse: Mouse::X2 };
+        let cfg = Config { keyboard: Keyboard::Off, mouse: Mouse::X2, center: false };
         let mut m = Machine::new();
         assert!(m.mouse_button(&cfg, MouseBtn::X2, false, (0, 0)).swallow);
         assert!(m.mouse_button(&cfg, MouseBtn::X2, true, (0, 0)).swallow);
@@ -313,5 +403,51 @@ mod tests {
         assert_eq!(Keyboard::parse("nope"), Keyboard::Off);
         assert_eq!(Mouse::parse("x1"), Mouse::X1);
         assert_eq!(Mouse::parse("off"), Mouse::Off);
+        for k in [Keyboard::Off, Keyboard::AltSpace, Keyboard::CtrlAltSpace, Keyboard::AltShiftSpace] {
+            assert_eq!(Keyboard::parse(k.id()), k);
+        }
+    }
+
+    #[test]
+    fn alt_shift_space_mode() {
+        let cfg = Config { keyboard: Keyboard::AltShiftSpace, mouse: Mouse::Off, center: false };
+        let mut m = Machine::new();
+        assert!(m.key(&cfg, space(false, true, false)).event.is_none(), "plain Alt+Space is left alone");
+        let d = m.key(&cfg, KeyInput { shift: true, ..space(false, true, false) });
+        assert!(d.swallow && d.event.is_some());
+    }
+
+    #[test]
+    fn alt_space_mode_ignores_alt_shift_space() {
+        let mut m = Machine::new();
+        let d = m.key(&ALT_SPACE, KeyInput { shift: true, ..space(false, true, false) });
+        assert!(!d.swallow && d.event.is_none());
+    }
+
+    #[test]
+    fn overlay_dismisses_only_outside_while_waiting() {
+        let mut o = Overlay { mode: OverlayMode::Panel, rect: (100, 100, 800, 800) };
+        assert!(o.dismisses((50, 400)));
+        assert!(!o.dismisses((400, 400)), "inside the window the page decides");
+        o.mode = OverlayMode::Held;
+        assert!(!o.dismisses((50, 400)), "never while the trigger is held");
+        o.mode = OverlayMode::Sticky;
+        assert!(o.dismisses((900, 400)));
+        o.mode = OverlayMode::Idle;
+        assert!(!o.dismisses((900, 400)));
+    }
+
+    #[test]
+    fn sticky_ring_takes_number_keys_and_escape() {
+        let mut o = Overlay { mode: OverlayMode::Sticky, rect: (0, 0, 10, 10) };
+        assert_eq!(o.sticky_key(0x31), Some(Event::Pick(0)));
+        assert_eq!(o.sticky_key(0x38), Some(Event::Pick(7)));
+        assert_eq!(o.sticky_key(0x63), Some(Event::Pick(2)), "number pad 3");
+        assert_eq!(o.sticky_key(0x39), None, "9 is not a slot");
+        assert_eq!(o.sticky_key(VK_ESCAPE), Some(Event::Escape));
+        o.mode = OverlayMode::Panel;
+        assert_eq!(o.sticky_key(0x31), None, "panels get their own keys");
+        assert_eq!(OverlayMode::parse("sticky"), OverlayMode::Sticky);
+        assert_eq!(OverlayMode::parse("whatever"), OverlayMode::Idle);
     }
 }

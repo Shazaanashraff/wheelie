@@ -18,6 +18,15 @@ export type IconStyle = "line" | "duotone";
 export type IconWeight = "thin" | "regular" | "bold";
 export type Motion = "full" | "subtle" | "off";
 export type VoiceModel = "tiny.en" | "base.en" | "tiny";
+export type Keyboard = "alt+space" | "ctrl+alt+space" | "alt+shift+space" | "off";
+export type OpenAt = "pointer" | "center";
+
+/** The keyboard triggers on offer, with how they are written for people. */
+export const KEYBOARD_LABELS: Record<Exclude<Keyboard, "off">, string> = {
+  "alt+space": "Alt + Space",
+  "ctrl+alt+space": "Ctrl + Alt + Space",
+  "alt+shift+space": "Alt + Shift + Space",
+};
 
 export interface Settings {
   theme: string;
@@ -29,8 +38,10 @@ export interface Settings {
   motion: Motion;
   /** Slice opacity over the desktop, 0.55 to 1. */
   ringOpacity: number;
-  keyboard: "alt+space" | "ctrl+alt+space" | "off";
+  keyboard: Keyboard;
   mouse: "middle" | "x1" | "x2" | "off";
+  /** Where the ring (and the panel it opens) appears: at the pointer, or in the middle of the screen. */
+  openAt: OpenAt;
   slots: SlotList;
   voiceModel: VoiceModel;
 }
@@ -49,6 +60,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ringOpacity: 0.93,
   keyboard: "alt+space",
   mouse: "middle",
+  openAt: "pointer",
   slots: defaultSlots(),
   voiceModel: "tiny.en",
 };
@@ -101,8 +113,9 @@ export function migrate(raw: unknown, toolIds: readonly string[], themeIds: read
     iconWeight: oneOf(r.iconWeight, ["thin", "regular", "bold"], d.iconWeight),
     motion: oneOf(r.motion, ["full", "subtle", "off"], d.motion),
     ringOpacity: typeof r.ringOpacity === "number" ? Math.min(1, Math.max(0.55, r.ringOpacity)) : d.ringOpacity,
-    keyboard: oneOf(r.keyboard, ["alt+space", "ctrl+alt+space", "off"], d.keyboard),
+    keyboard: oneOf(r.keyboard, ["alt+space", "ctrl+alt+space", "alt+shift+space", "off"], d.keyboard),
     mouse: oneOf(r.mouse, ["middle", "x1", "x2", "off"], d.mouse),
+    openAt: oneOf(r.openAt, ["pointer", "center"], d.openAt),
     slots: slots === undefined ? defaultSlots() : normalizeSlots(slots, toolIds),
     voiceModel: oneOf(r.voiceModel, ["tiny.en", "base.en", "tiny"], d.voiceModel),
   };

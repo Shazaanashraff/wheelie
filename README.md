@@ -63,11 +63,11 @@ Requires Windows 10 or 11 (64-bit).
 | Hold **Alt + Space** (or the **middle mouse button**) | The ring opens at your pointer |
 | Move to a slice and release | Opens that tool |
 | Release in the centre hub | Cancels |
-| A quick tap instead of a hold | The ring stays open: click a slice, or press **1** to **8** |
-| **Esc**, or click away from a panel | Closes it |
+| A quick tap instead of a hold | The ring stays open: click a slice, press the trigger again over one, or press **1** to **8** |
+| **Esc**, or click anywhere else | Closes it |
 | Click the tray icon | Opens the Wheelie app (right-click for Open / Quit) |
 
-Both triggers can be changed in the app under **General**.
+Both triggers can be changed in the app under **General**, where you can also choose **Alt + Shift + Space** and have the wheel open in the **centre of the screen** instead of at your pointer. If another app (PowerToys Run, for example) also uses your shortcut, Wheelie warns you and offers a free one.
 
 ### The centre of the wheel
 
