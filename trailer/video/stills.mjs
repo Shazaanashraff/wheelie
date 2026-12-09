@@ -3,8 +3,11 @@ import {bundle} from '@remotion/bundler';
 import {renderStill, selectComposition} from '@remotion/renderer';
 import path from 'path';
 import fs from 'fs';
+const localShell = '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
 const frames = process.argv.slice(2).map(Number);
-const browserExecutable = '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+// Use a local headless shell when one is set or present; otherwise Remotion downloads its own.
+const wanted = process.env.REMOTION_BROWSER ?? localShell;
+const browserExecutable = fs.existsSync(wanted) ? wanted : null;
 const serveUrl = await bundle({entryPoint: path.resolve('src/index.ts')});
 const composition = await selectComposition({serveUrl, id: 'Trailer', browserExecutable});
 fs.mkdirSync('out/stills', {recursive: true});

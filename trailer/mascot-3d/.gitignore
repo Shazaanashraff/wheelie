@@ -1,0 +1,7 @@
+build/
+renders/
+stills/
+out/
+__pycache__/
+renders_*.log
+timeline.json
