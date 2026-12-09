@@ -57,6 +57,9 @@ Nothing is sent anywhere. See [SECURITY.md](../SECURITY.md) for exactly what Whe
 **The wheel does not open.**
 Check the tray: if there is no Wheelie icon, start Wheelie again. In the app, open **General** and check the trigger is not set to *Off*. Another app that grabs the same shortcut or mouse button (a gaming mouse driver, an AutoHotkey script) can get in the way; try a different trigger.
 
+**Sometimes another app opens instead of the wheel (PowerToys Run, for example).**
+That app uses the same shortcut. Both react to the keys and Windows gives them to only one, so you get one or the other. Wheelie checks for this and shows a warning on its Home and General pages, naming the app when it can. Either change the other app's shortcut (for PowerToys Run: PowerToys Settings, then PowerToys Run, then *Activation shortcut*), or switch Wheelie to a free one such as **Alt + Shift + Space** with the button in the warning.
+
 **It does not open over some windows.**
 Windows does not let a normal app watch input going to a program that is running as administrator. Wheelie works over everything else.
 

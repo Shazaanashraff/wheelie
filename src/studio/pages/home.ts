@@ -1,16 +1,16 @@
 import { invoke } from "../../core/bridge.ts";
 import { h } from "../../core/dom.ts";
 import { ic } from "../../core/icons.ts";
-import { ringSlots } from "../../core/model.ts";
+import { KEYBOARD_LABELS, ringSlots } from "../../core/model.ts";
 import type { Slice } from "../../overlay/ring.ts";
 import { paletteOf } from "../../core/themes.ts";
 import { LIBRARY, sliceOf } from "../../tools/registry.ts";
 import { setSwitch, toggle } from "../../core/ui.ts";
 import { isModelReady, modelInfo } from "../../voice/models.ts";
+import { shortcutNotice } from "../clash.ts";
 import type { Page, StudioCtx } from "../ctx.ts";
 import { ringPreview } from "../preview.ts";
 
-const KEYS = { "alt+space": "Alt + Space", "ctrl+alt+space": "Ctrl + Alt + Space" } as const;
 const MOUSE = { middle: "the middle mouse button", x1: "the back side button", x2: "the forward side button" } as const;
 
 export function home(ctx: StudioCtx): Page {
@@ -20,8 +20,14 @@ export function home(ctx: StudioCtx): Page {
     getSlices: () => ringSlots(ctx.settings.slots).map(sliceOf).filter((x): x is Slice => x !== null),
   });
 
-  const ways = [KEYS[s.keyboard as keyof typeof KEYS], MOUSE[s.mouse as keyof typeof MOUSE]].filter(Boolean);
-  const how = ways.length ? `Hold ${ways.join(" or ")} anywhere on your PC. Point at a tool and let go.` : "Both triggers are turned off. Choose one in General to open the wheel.";
+  const how = h("p", {});
+  const describe = () => {
+    const st = ctx.settings;
+    const ways = [KEYBOARD_LABELS[st.keyboard as keyof typeof KEYBOARD_LABELS], MOUSE[st.mouse as keyof typeof MOUSE]].filter(Boolean);
+    how.textContent = ways.length ? `Hold ${ways.join(" or ")} anywhere on your PC. Point at a tool and let go.` : "Both triggers are turned off. Choose one in General to open the wheel.";
+  };
+  describe();
+  const notice = shortcutNotice(ctx, describe);
 
   const login = toggle(false, (on) => void invoke("autostart_set", { on }), "Start Wheelie when I sign in");
   void invoke<boolean>("autostart_get").then((on) => setSwitch(login, Boolean(on)));
@@ -34,6 +40,7 @@ export function home(ctx: StudioCtx): Page {
     "div",
     { class: "page" },
     h("header", { class: "page-head" }, h("h1", {}, "Wheelie"), h("p", { class: "lead" }, "Your quick-touch wheel, always one hold away.")),
+    notice.el,
     h(
       "div",
       { class: "hero card" },
@@ -43,7 +50,7 @@ export function home(ctx: StudioCtx): Page {
         { class: "hero-text" },
         h("span", { class: "status" }, h("i", { class: "pulse" }), "Running in the background"),
         h("h2", {}, "Your wheel is ready"),
-        h("p", {}, how),
+        how,
         h("div", { class: "list-row slim" }, h("div", { class: "list-text" }, h("span", { class: "list-label" }, "Start with Windows"), h("span", { class: "hint" }, "So the wheel is there as soon as you sign in")), login),
       ),
     ),
@@ -56,5 +63,5 @@ export function home(ctx: StudioCtx): Page {
       stat("voice", isModelReady(s.voiceModel) ? "Ready" : "Not downloaded", `voice: ${model.label.toLowerCase()}`, "voice"),
     ),
   );
-  return { el, destroy: preview.destroy };
+  return { el, destroy: () => (preview.destroy(), notice.destroy()) };
 }

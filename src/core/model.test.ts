@@ -39,6 +39,17 @@ test("migrate tolerates garbage and empty input", () => {
   assert.equal(s.iconWeight, "regular");
 });
 
+test("the wheel opens at the pointer unless asked for the centre", () => {
+  assert.equal(migrate({}, TOOLS, THEMES).openAt, "pointer");
+  assert.equal(migrate({ openAt: "center" }, TOOLS, THEMES).openAt, "center");
+  assert.equal(migrate({ openAt: "top-left" }, TOOLS, THEMES).openAt, "pointer");
+});
+
+test("Alt + Shift + Space is a keyboard trigger", () => {
+  assert.equal(migrate({ keyboard: "alt+shift+space" }, TOOLS, THEMES).keyboard, "alt+shift+space");
+  assert.equal(migrate({ keyboard: "win+space" }, TOOLS, THEMES).keyboard, "alt+space");
+});
+
 test("normalizeSlots drops unknown/duplicate tools, pads to 8, never leaves fewer than 2", () => {
   const n = normalizeSlots([{ kind: "tool", id: "calc" }, { kind: "tool", id: "calc" }, { kind: "tool", id: "ghost" }, { kind: "tool", id: "notes" }], TOOLS);
   assert.deepEqual(ids(n), ["calc", null, null, "notes", null, null, null, null]);

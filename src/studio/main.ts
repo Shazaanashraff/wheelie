@@ -38,7 +38,8 @@ const applyAll = () => {
   setMotionLevel(settings.motion);
 };
 applyAll();
-void invoke("set_trigger_config", { keyboard: settings.keyboard, mouse: settings.mouse });
+const sendTriggers = () => void invoke("set_trigger_config", { keyboard: settings.keyboard, mouse: settings.mouse, openAt: settings.openAt });
+sendTriggers();
 
 const ctx: StudioCtx = {
   get settings() {
@@ -48,7 +49,7 @@ const ctx: StudioCtx = {
     settings = { ...settings, ...patch };
     saveSettings(settings); // the overlay window hears this through a storage event
     applyAll();
-    if (patch.keyboard !== undefined || patch.mouse !== undefined) void invoke("set_trigger_config", { keyboard: settings.keyboard, mouse: settings.mouse });
+    if (patch.keyboard !== undefined || patch.mouse !== undefined || patch.openAt !== undefined) sendTriggers();
   },
   go: (id) => show(id),
 };

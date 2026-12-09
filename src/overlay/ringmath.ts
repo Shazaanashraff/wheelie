@@ -27,6 +27,18 @@ export function hitTest(dx: number, dy: number, n: number): number {
   return Math.floor(((a + step / 2) % TAU) / step);
 }
 
+/** How far past the ring's outer edge a click still counts as on the ring (the hovered slice leans out). */
+export const CLICK_SLACK = 16;
+
+/**
+ * Which slice a click lands on; -1 for the hub or anywhere off the ring. Unlike `hitTest`
+ * (used while the trigger is held, where any direction counts), a click must be on the ring:
+ * clicking elsewhere closes it.
+ */
+export function clickTest(dx: number, dy: number, n: number): number {
+  return Math.hypot(dx, dy) > R_OUT + CLICK_SLACK ? -1 : hitTest(dx, dy, n);
+}
+
 /**
  * How strongly the pointer "pulls" on each slice, 0..1. Peaks at the slice the pointer is
  * pointing at and falls off smoothly to its neighbours (like the macOS Dock magnifying

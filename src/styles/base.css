@@ -17,6 +17,9 @@
 }
 
 * { box-sizing: border-box; }
+/* No scroll bars anywhere: lists and pages still scroll with the wheel, touchpad and keyboard. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; }

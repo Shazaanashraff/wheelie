@@ -4,6 +4,7 @@
 mod clip;
 #[cfg(windows)]
 mod hook_win;
+mod hotkey;
 mod notes;
 mod notes_core;
 #[allow(dead_code)]
@@ -20,7 +21,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
-use trigger::Event;
+use trigger::{Event, OverlayMode};
 
 /// Logical size of the transparent overlay window. It never changes size: it is big enough
 /// for the ring and for any tool panel, so panels can animate out of a slice inside it.
@@ -48,7 +49,9 @@ struct Pt {
 }
 
 /// Sent to the UI when the overlay opens. Everything is in physical pixels, relative to the
-/// window's top-left: where the ring centre is, and the bounds of the monitor it is on.
+/// window's top-left: where the ring centre is, and the bounds of the monitor it is on. `scale`
+/// is that monitor's DPI scale, which the page uses rather than its own devicePixelRatio: right
+/// after a move to a monitor with different scaling, the page's value can still be the old one.
 #[derive(Serialize, Clone)]
 struct OpenInfo {
     x: i32,
@@ -57,6 +60,7 @@ struct OpenInfo {
     by0: i32,
     bx1: i32,
     by1: i32,
+    scale: f64,
 }
 
 fn monitor_at(win: &WebviewWindow, x: i32, y: i32) -> Option<tauri::Monitor> {
@@ -70,11 +74,18 @@ fn monitor_at(win: &WebviewWindow, x: i32, y: i32) -> Option<tauri::Monitor> {
         .or_else(|| win.primary_monitor().ok().flatten())
 }
 
+fn monitor_center(win: &WebviewWindow, x: i32, y: i32) -> Option<(i32, i32)> {
+    let m = monitor_at(win, x, y)?;
+    let (p, s) = (m.position(), m.size());
+    Some((p.x + s.width as i32 / 2, p.y + s.height as i32 / 2))
+}
+
 /// Put the overlay window around `anchor`. If the ring would hang off the screen, the ring
-/// centre is nudged inwards (and, when `warp` is set, the cursor with it, so the pointer
-/// always starts in the hub). The window itself may extend past the screen edge: that part
-/// is transparent and invisible anyway.
-fn prepare(app: &AppHandle, anchor: (i32, i32), warp: bool) -> Option<OpenInfo> {
+/// centre is nudged inwards. When `cursor` is given and the ring centre is not where the
+/// cursor is (nudged, or opened in the middle of the screen), the cursor jumps to the centre,
+/// so the pointer always starts in the hub. The window itself may extend past the screen
+/// edge: that part is transparent and invisible anyway.
+fn prepare(app: &AppHandle, anchor: (i32, i32), cursor: Option<(i32, i32)>) -> Option<OpenInfo> {
     let win = app.get_webview_window("main")?;
     let mon = monitor_at(&win, anchor.0, anchor.1)?;
     let scale = mon.scale_factor();
@@ -84,7 +95,7 @@ fn prepare(app: &AppHandle, anchor: (i32, i32), warp: bool) -> Option<OpenInfo> 
     let (mx1, my1) = (mp.x + ms.width as i32, mp.y + ms.height as i32);
     let cx = anchor.0.clamp(mp.x + reach, (mx1 - reach).max(mp.x + reach));
     let cy = anchor.1.clamp(mp.y + reach, (my1 - reach).max(mp.y + reach));
-    if warp && (cx, cy) != anchor {
+    if cursor.is_some_and(|c| c != (cx, cy)) {
         winutil::set_cursor_pos(cx, cy);
     }
     let origin = (cx - w / 2, cy - h / 2);
@@ -94,7 +105,8 @@ fn prepare(app: &AppHandle, anchor: (i32, i32), warp: bool) -> Option<OpenInfo> 
     let _ = win.set_size(PhysicalSize::new(w as u32, h as u32));
     let _ = win.set_position(PhysicalPosition::new(origin.0, origin.1));
     app.state::<AppState>().placement.lock().unwrap().origin = origin;
-    Some(OpenInfo { x: cx - origin.0, y: cy - origin.1, bx0: mp.x - origin.0, by0: mp.y - origin.1, bx1: mx1 - origin.0, by1: my1 - origin.1 })
+    trigger::OVERLAY.lock().unwrap_or_else(|e| e.into_inner()).rect = (origin.0, origin.1, origin.0 + w, origin.1 + h);
+    Some(OpenInfo { x: cx - origin.0, y: cy - origin.1, bx0: mp.x - origin.0, by0: mp.y - origin.1, bx1: mx1 - origin.0, by1: my1 - origin.1, scale })
 }
 
 fn focus_label(app: &AppHandle, label: &str) {
@@ -114,7 +126,17 @@ fn handle(app: &AppHandle, ev: Event) {
     match ev {
         Event::Down { x, y } => {
             winutil::cancel_menu_activation();
-            if let Some(info) = prepare(app, (x, y), true) {
+            let overlay = *trigger::OVERLAY.lock().unwrap_or_else(|e| e.into_inner());
+            if overlay.mode == OverlayMode::Sticky && overlay.contains((x, y)) {
+                // The ring is already up from a quick tap: pressing the trigger again picks the
+                // slice under the pointer, instead of opening a new ring somewhere else.
+                let o = app.state::<AppState>().placement.lock().unwrap().origin;
+                let _ = app.emit("ring:press", Pt { x: x - o.0, y: y - o.1 });
+                return;
+            }
+            let center = trigger::CONFIG.lock().unwrap_or_else(|e| e.into_inner()).center;
+            let anchor = if center { monitor_center(&win, x, y).unwrap_or((x, y)) } else { (x, y) };
+            if let Some(info) = prepare(app, anchor, Some((x, y))) {
                 let _ = app.emit("ring:open", info);
                 let _ = win.show();
             }
@@ -125,6 +147,15 @@ fn handle(app: &AppHandle, ev: Event) {
         }
         Event::Up => {
             let _ = app.emit("ring:close", ());
+        }
+        Event::Outside => {
+            let _ = app.emit("overlay:outside", ());
+        }
+        Event::Pick(i) => {
+            let _ = app.emit("ring:pick", i);
+        }
+        Event::Escape => {
+            let _ = app.emit("overlay:escape", ());
         }
     }
 }
@@ -161,10 +192,20 @@ fn pump(app: AppHandle, rx: Receiver<Event>) {
 // ----- commands -------------------------------------------------------------
 
 #[tauri::command]
-fn set_trigger_config(keyboard: String, mouse: String) {
+fn set_trigger_config(keyboard: String, mouse: String, open_at: Option<String>) {
     let mut c = trigger::CONFIG.lock().unwrap_or_else(|e| e.into_inner());
     c.keyboard = trigger::Keyboard::parse(&keyboard);
     c.mouse = trigger::Mouse::parse(&mouse);
+    if let Some(at) = open_at {
+        c.center = at == "center";
+    }
+}
+
+/// The overlay tells the input hooks what it is showing, so they know when a click outside it
+/// or a number key is meant for Wheelie.
+#[tauri::command]
+fn overlay_mode(mode: String) {
+    trigger::OVERLAY.lock().unwrap_or_else(|e| e.into_inner()).mode = OverlayMode::parse(&mode);
 }
 
 /// Show the overlay without the hold gesture (a timer went off, or a tool was opened from
@@ -172,16 +213,9 @@ fn set_trigger_config(keyboard: String, mouse: String) {
 #[tauri::command]
 fn overlay_prepare(app: AppHandle) -> Option<OpenInfo> {
     let win = app.get_webview_window("main")?;
-    let anchor = win
-        .cursor_position()
-        .ok()
-        .and_then(|p| monitor_at(&win, p.x as i32, p.y as i32))
-        .or_else(|| win.primary_monitor().ok().flatten())
-        .map(|m| {
-            let (p, s) = (m.position(), m.size());
-            (p.x + s.width as i32 / 2, p.y + s.height as i32 / 2)
-        })?;
-    let info = prepare(&app, anchor, false)?;
+    let (cx, cy) = win.cursor_position().map(|p| (p.x as i32, p.y as i32)).unwrap_or((0, 0));
+    let anchor = monitor_center(&win, cx, cy)?;
+    let info = prepare(&app, anchor, None)?;
     let _ = win.show();
     focus_label(&app, "main");
     Some(info)
@@ -306,6 +340,32 @@ fn first_run(app: &tauri::App) -> bool {
     true
 }
 
+/// A few seconds after start (once the overlay has sent the saved trigger), check whether
+/// another app has claimed Wheelie's keyboard shortcut. The first time a particular clash is
+/// found, open the app window, where Home and General explain it and offer a fix. The same
+/// clash does not reopen the window at every sign-in.
+fn warn_about_shortcut_clash(app: &tauri::App) {
+    let handle = app.handle().clone();
+    let marker = app.path().app_data_dir().ok().map(|d| d.join("shortcut-clash-seen"));
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(4));
+        let keyboard = trigger::CONFIG.lock().unwrap_or_else(|e| e.into_inner()).keyboard;
+        let Some(status) = hotkey::status_of(keyboard.id()) else { return };
+        if !status.taken {
+            return;
+        }
+        let key = format!("{}|{}", status.id, status.owner.as_deref().unwrap_or("?"));
+        if let Some(m) = &marker {
+            if std::fs::read_to_string(m).is_ok_and(|seen| seen == key) {
+                return;
+            }
+            let _ = std::fs::write(m, &key);
+        }
+        let h = handle.clone();
+        let _ = handle.run_on_main_thread(move || show_studio(&h));
+    });
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -316,6 +376,8 @@ fn main() {
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             set_trigger_config,
+            overlay_mode,
+            hotkey::shortcut_status,
             overlay_prepare,
             focus_window,
             hide_window,
@@ -357,6 +419,7 @@ fn main() {
                 .expect("spawn pump thread");
 
             clip::spawn(app.handle().clone(), app.state::<AppState>().clip.clone());
+            warn_about_shortcut_clash(app);
 
             // First ever launch: start with Windows from now on (changeable in the app), and
             // greet the user with the app. After that, a start at login stays out of the way in
