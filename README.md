@@ -25,6 +25,25 @@ Hold **Alt + Space** (or the middle mouse button) anywhere on your PC and a ring
 
 Inspired by [Helix](https://tryhelix.app/) on the Mac. Wheelie is an independent rewrite for Windows: no code, artwork or branding is shared.
 
+### Highlights
+
+- ⚡ **One gesture.** Hold, point, release. No windows to find, no menus to dig through.
+- 🧰 **Twelve built-in tools** plus launchers for your own apps, folders and links, in eight slots you arrange.
+- 🎨 **Eight themes**, any accent colour, animated icons and spring-based motion.
+- 🎙️ **Voice notes** transcribed on your PC. Audio never leaves it.
+- 🔒 **Local-only.** No account, no telemetry, no analytics. Notes are plain `.txt` files.
+- 🪶 **Small and quiet.** Built with Tauri and Rust. It lives in the tray and starts with Windows.
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#using-the-wheel">Using the wheel</a> ·
+  <a href="#what-is-in-the-ring">Tools</a> ·
+  <a href="#make-it-yours">Themes</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#build-from-source">Build from source</a> ·
+  <a href="#documentation">Docs</a>
+</p>
+
 ## Install
 
 > Just want the app? This is all you need.
@@ -163,6 +182,16 @@ npm run tauri build    # the installer, in src-tauri/target/release/bundle/nsis
 
 The UI also runs in any browser on any OS, without Rust: `npm run dev` (hold the middle mouse button or Space to open the ring). More in the **[development guide](docs/development.md)**.
 
+### Repository layout
+
+| Path | What is there |
+| --- | --- |
+| [`src/`](src) | The UI: the wheel overlay, the tools, the Wheelie app window, themes, icons and motion |
+| [`src-tauri/`](src-tauri) | The Rust side: global hooks, windows, tray, startup and file access |
+| [`scripts/`](scripts) | Version bumping and icon generation |
+| [`docs/`](docs) | Guides and the screenshots used here |
+| [`trailer/`](trailer) | The launch trailer (a separate Remotion project with its own `package.json`) |
+
 ## Documentation
 
 | | |
@@ -172,6 +201,7 @@ The UI also runs in any browser on any OS, without Rust: `npm run dev` (hold the
 | [Architecture](docs/architecture.md) | How the wheel works, theming, icons and motion |
 | [Releasing](docs/releasing.md) | For maintainers: how a release is cut |
 | [Changelog](CHANGELOG.md) | What changed in each version |
+| [Launch trailer](trailer/video/README.md) | The 60-second trailer, built in code with Remotion, and its [storyboard](trailer/storyboard.html) |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | |
 
 ## Status and roadmap
