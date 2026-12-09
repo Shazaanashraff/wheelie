@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0-beta.1] - 2026-12-09
+
 ### Added
 
 - The radial wheel: hold **Alt + Space** (or the middle mouse button), point at a slice and release to open a tool.
@@ -41,4 +43,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A light-theme calculator style that never applied, because it targeted an attribute nothing set.
 - Appearance rows no longer clip their labels in narrow windows.
 
-[Unreleased]: https://github.com/Shazaanashraff/wheelie/commits/main
+[Unreleased]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.1...HEAD
+[0.1.0-beta.1]: https://github.com/Shazaanashraff/wheelie/releases/tag/v0.1.0-beta.1
