@@ -1,6 +1,7 @@
 import { invoke } from "../core/bridge.ts";
 import { h, icon, uid } from "../core/dom.ts";
 import { ICONS } from "../core/icons.ts";
+import { defaultApps, os, osText } from "../core/os.ts";
 import { store } from "../core/store.ts";
 import type { Tool } from "./types.ts";
 
@@ -10,13 +11,7 @@ interface App {
   target: string;
 }
 
-const DEFAULTS: App[] = [
-  { id: "notepad", name: "Notepad", target: "notepad.exe" },
-  { id: "explorer", name: "File Explorer", target: "explorer.exe" },
-  { id: "terminal", name: "Terminal", target: "cmd.exe" },
-  { id: "taskmgr", name: "Task Manager", target: "taskmgr.exe" },
-  { id: "settings", name: "Windows Settings", target: "ms-settings:" },
-];
+const DEFAULTS: App[] = defaultApps(os);
 
 export const apps: Tool = {
   id: "apps",
@@ -30,7 +25,7 @@ export const apps: Tool = {
 
     const grid = h("div", { class: "app-grid" });
     const name = h("input", { class: "input", placeholder: "Name" });
-    const target = h("input", { class: "input", placeholder: String.raw`Path, e.g. C:\Program Files\App\app.exe` });
+    const target = h("input", { class: "input", placeholder: osText(os).appExample });
     const form = h("div", { class: "pad stack", hidden: true }, name, target, h("button", { class: "btn primary", textContent: "Add app", onClick: add }));
     const toggle = h("button", { class: "link", textContent: "Edit", onClick: () => ((editing = !editing), render()) });
 

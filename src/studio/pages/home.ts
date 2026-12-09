@@ -2,6 +2,7 @@ import { invoke } from "../../core/bridge.ts";
 import { h } from "../../core/dom.ts";
 import { ic } from "../../core/icons.ts";
 import { KEYBOARD_LABELS, ringSlots } from "../../core/model.ts";
+import { os, osText } from "../../core/os.ts";
 import type { Slice } from "../../overlay/ring.ts";
 import { paletteOf } from "../../core/themes.ts";
 import { LIBRARY, sliceOf } from "../../tools/registry.ts";
@@ -51,7 +52,7 @@ export function home(ctx: StudioCtx): Page {
         h("span", { class: "status" }, h("i", { class: "pulse" }), "Running in the background"),
         h("h2", {}, "Your wheel is ready"),
         how,
-        h("div", { class: "list-row slim" }, h("div", { class: "list-text" }, h("span", { class: "list-label" }, "Start with Windows"), h("span", { class: "hint" }, "So the wheel is there as soon as you sign in")), login),
+        h("div", { class: "list-row slim" }, h("div", { class: "list-text" }, h("span", { class: "list-label" }, osText(os).startup), h("span", { class: "hint" }, "So the wheel is there as soon as you sign in")), login),
       ),
     ),
     h(

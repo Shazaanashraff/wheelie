@@ -42,3 +42,10 @@ test("dropdown labels say who holds a shortcut", () => {
   assert.equal(keyboardOptionLabel("ctrl+alt+space", laptop), "Ctrl + Alt + Space (used by another app)");
   assert.equal(keyboardOptionLabel("alt+shift+space", laptop), "Alt + Shift + Space");
 });
+
+test("on Linux the warning says the other app holds the shortcut, not that Windows picks one", () => {
+  const a = clashAdvice("alt+space", laptop, "linux")!;
+  assert.match(a.body, /PowerToys Run got it first/);
+  assert.doesNotMatch(a.body, /Windows/);
+  assert.equal(a.switchTo, "alt+shift+space");
+});

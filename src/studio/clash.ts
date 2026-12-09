@@ -1,5 +1,5 @@
 import { invoke } from "../core/bridge.ts";
-import { clashAdvice, type ShortcutStatus } from "../core/clash.ts";
+import { clashAdvice, type ClashAdvice, type ShortcutStatus } from "../core/clash.ts";
 import { h } from "../core/dom.ts";
 import { KEYBOARD_LABELS } from "../core/model.ts";
 import type { StudioCtx } from "./ctx.ts";
@@ -26,8 +26,15 @@ export function watchShortcuts(cb: (s: ShortcutStatus[]) => void): () => void {
 export function shortcutNotice(ctx: StudioCtx, onSwitch?: () => void): { el: HTMLElement; refresh: () => void; destroy: () => void } {
   const el = h("div", { class: "clash card", role: "alert", hidden: true });
   let last: ShortcutStatus[] = [];
+  // Set once, on Linux, when the desktop session cannot give Wheelie everything it needs.
+  let session: ClashAdvice | null = null;
+  void invoke<string | undefined>("session_notice").then((body) => {
+    if (!body) return;
+    session = { title: "Wheelie works best on an X11 session", body, switchTo: null };
+    draw();
+  });
   const draw = () => {
-    const advice = clashAdvice(ctx.settings.keyboard, last);
+    const advice = clashAdvice(ctx.settings.keyboard, last) ?? session;
     el.hidden = !advice;
     if (!advice) return el.replaceChildren();
     const to = advice.switchTo;

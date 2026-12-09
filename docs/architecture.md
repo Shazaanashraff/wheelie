@@ -1,6 +1,6 @@
 # Architecture
 
-Wheelie is a [Tauri 2](https://tauri.app) app: a small Rust core hosting a web UI in WebView2. The UI is plain TypeScript with no framework.
+Wheelie is a [Tauri 2](https://tauri.app) app: a small Rust core hosting a web UI in the system webview (WebView2 on Windows, WebKitGTK on Linux). The UI is plain TypeScript with no framework.
 
 ## Three windows
 
@@ -19,8 +19,8 @@ A to-do can carry a reminder time (`due` on the saved item; `tools/todoDue.ts` h
 ## How the wheel opens
 
 ```
-Windows ─► low-level keyboard/mouse hook (hook_win.rs)
-              └► trigger.rs   pure state machine: hold, release, tap, cancel
+Windows ─► low-level keyboard/mouse hook (hook_win.rs)        ┐
+Linux   ─► X11 key and button grabs on the root (hook_x11.rs) ┴► trigger.rs   pure state machine: hold, release, tap, cancel
                     └► main.rs  moves the overlay under the cursor, shows it, and
                                 streams pointer positions as events
                           └► overlay UI (ring.ts)  draws the ring, tracks the hovered slice
@@ -28,6 +28,7 @@ Windows ─► low-level keyboard/mouse hook (hook_win.rs)
 
 - **`trigger.rs`** decides *what the input means* (a hold, a tap, a release) and contains no OS calls, so it is unit tested.
 - **`hook_win.rs`** is the thin Windows layer that feeds it. It only looks at Space, Alt and the chosen mouse button.
+- **`hook_x11.rs`** does the same on Linux. X has no hook that sees every key and swallows some, so it asks the server for passive grabs of exactly the chosen shortcut and button (a grab is how a press is swallowed), reads the pointer by polling while the trigger is held, and sees outside clicks through XInput2 raw events. While the ring waits for a click it also grabs 1 to 8 and Esc. It sleeps in `poll(2)` and costs nothing otherwise. If another app already holds the shortcut the grab fails, and that is how `hotkey.rs` knows to warn. `x11util.rs` has the rest of the X11 calls (paste through XTEST, moving the pointer).
 - The overlay is not focused when the ring opens, so the UI cannot read the mouse itself. Rust streams pointer positions to it as `ring:move` events instead.
 - Near a screen edge, the ring is moved fully on-screen and the cursor is moved to its centre.
 - On release, the slice under the pointer is chosen: a **tool** opens its panel; a **launcher** opens its app, folder or link straight away.
@@ -45,7 +46,10 @@ The hub shows one of two things, and swaps between them on a spring as you move 
 src-tauri/src/
   trigger.rs     Hold/release logic as a pure state machine (tested, no OS calls)
   hook_win.rs    Windows low-level keyboard and mouse hooks feeding trigger.rs
-  winutil.rs     Focus handling, paste (Ctrl+V injection), clipboard format checks
+  hook_x11.rs    The Linux equivalent: X11 grabs, XInput2 raw clicks (tested against a virtual X server)
+  x11util.rs     X11 helpers: key lookup, Ctrl+V and pointer moves through XTEST, shortcut probing
+  winutil.rs     Per-OS helpers: focus handling, paste (Ctrl+V injection), clipboard checks
+  launch.rs      Starting apps, folders and links: ShellExecute on Windows, xdg-open or a command on Linux
   clip.rs        Clipboard history thread (memory only)
   notes_core.rs  Notes as .txt files: list/read/write/delete (tested, path-traversal safe)
   notes.rs       Tauri commands wrapping notes_core

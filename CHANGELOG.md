@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Linux (X11) support.** Wheelie now runs on Linux under an X11 session, with an AppImage (which updates itself), a `.deb` and an `.rpm` on each release. The shortcut and mouse button are taken from the X server with grabs, so only exactly those presses are swallowed; the shortcut-clash warning works by noticing that another app (often the window manager, for Alt + Space) already holds it. On Wayland, Wheelie runs through XWayland and says that it works only over X11 apps. Launchers can run commands as well as open files and links. The Linux build is tested against a virtual X server in CI. See the [installation guide](docs/installation.md#linux) for what differs from Windows.
+
+- **To-do reminders.** Give a to-do a reminder time (10 minutes, 30 minutes, an hour, tonight, tomorrow, or a time you pick). When it arrives, a small card pops up in a corner of the screen with **Done**, **Snooze 10 min** and **Open list**, without taking focus from the app you are in. A new **Reminders** page in the app sets whether they show, which corner, how far from the edge, how long they stay, which screen, and the sound, and has a test button.
+
 ## [0.1.0-beta.3] - 2026-12-09
 
 ### Added

@@ -2,6 +2,7 @@ import { invoke } from "../../core/bridge.ts";
 import { keyboardOptionLabel, type ShortcutStatus } from "../../core/clash.ts";
 import { h } from "../../core/dom.ts";
 import { DEFAULT_SETTINGS, KEYBOARD_LABELS, defaultSlots, type Keyboard } from "../../core/model.ts";
+import { os, osText } from "../../core/os.ts";
 import { confirmButton, group, row, select, setSwitch, toggle } from "../../core/ui.ts";
 import { shortcutNotice, watchShortcuts } from "../clash.ts";
 import { updatesGroup } from "../updates.ts";
@@ -9,6 +10,7 @@ import type { Page, StudioCtx } from "../ctx.ts";
 
 export function general(ctx: StudioCtx): Page {
   const body = h("div", { class: "controls wide" });
+  const T = osText(os);
   const version = h("span", { class: "hint" }, "…");
   void invoke<string>("app_version").then((v) => (version.textContent = `Version ${v}`));
 
@@ -32,10 +34,10 @@ export function general(ctx: StudioCtx): Page {
     const s = ctx.settings;
     notice.refresh();
     body.replaceChildren(
-      group("Startup", row("Start with Windows", login, "Wheelie starts quietly in the tray when you sign in, so the wheel is always ready.")),
+      group("Startup", row(T.startup, login, "Wheelie starts quietly in the tray when you sign in, so the wheel is always ready.")),
       group(
         "Open the wheel",
-        row("Keyboard (hold)", select(s.keyboard, keyOptions(), (v) => (ctx.update({ keyboard: v }), render())), "Wheelie suppresses the Windows window menu while you hold it."),
+        row("Keyboard (hold)", select(s.keyboard, keyOptions(), (v) => (ctx.update({ keyboard: v }), render())), T.keyboardNote),
         row("Mouse (hold)", select(s.mouse, [["middle", "Middle button"], ["x1", "Side button 1 (back)"], ["x2", "Side button 2 (forward)"], ["off", "Off"]], (v) => ctx.update({ mouse: v })), "The chosen button no longer works as normal in other apps."),
         row(
           "Where it opens",
@@ -45,11 +47,11 @@ export function general(ctx: StudioCtx): Page {
       ),
       group(
         "Your data",
-        row("Notes", h("button", { class: "btn", onClick: async () => void invoke("open_target", { target: await invoke<string>("notes_dir") }) }, "Open notes folder"), "Notes are plain .txt files in Documents\\Wheelie Notes."),
+        row("Notes", h("button", { class: "btn", onClick: async () => void invoke("open_target", { target: await invoke<string>("notes_dir") }) }, "Open notes folder"), T.notesNote),
       ),
       group("Reset", row("Reset all settings", confirmButton("Reset…", "Click again to reset", () => (ctx.update({ ...DEFAULT_SETTINGS, slots: defaultSlots() }), render())), "Themes, ring slots, triggers and voice go back to the defaults. Your notes are untouched.")),
       updates.el,
-      group("About", row("Wheelie", version, "A radial wheel for Windows."), row("Quit", h("button", { class: "btn danger-btn", onClick: () => void invoke("quit_app") }, "Quit Wheelie"), "Stops the wheel until you start Wheelie again.")),
+      group("About", row("Wheelie", version, T.about), row("Quit", h("button", { class: "btn danger-btn", onClick: () => void invoke("quit_app") }, "Quit Wheelie"), "Stops the wheel until you start Wheelie again.")),
     );
   }
   render();

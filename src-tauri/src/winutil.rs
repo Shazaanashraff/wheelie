@@ -1,5 +1,6 @@
-//! Small Windows-only helpers, with no-op fallbacks elsewhere so the rest of
-//! the app compiles (and the frontend can be developed) on any OS.
+//! Small OS helpers: the Windows ones here, the Linux ones (X11) in `x11util`, and no-op
+//! fallbacks elsewhere so the rest of the app compiles (and the frontend can be developed) on
+//! any OS.
 
 #[cfg(windows)]
 mod imp {
@@ -117,7 +118,47 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+mod imp {
+    use crate::x11util;
+
+    /// X11 has no "only the foreground app may take focus" rule to work around.
+    pub fn with_input_attached<F: FnOnce()>(f: F) {
+        f()
+    }
+
+    pub fn send_paste() {
+        x11util::send_paste()
+    }
+
+    /// Nothing to do here: while Alt+Space is held, `hook_x11` owns the keyboard, so a key
+    /// pressed now would never reach the foreground app. `hook_x11` does this once the wheel
+    /// closes instead.
+    pub fn cancel_menu_activation() {}
+
+    /// X11 has no clipboard change counter, so the history reads the clipboard on every tick.
+    pub fn clipboard_seq() -> u32 {
+        0
+    }
+
+    pub fn set_cursor_pos(x: i32, y: i32) {
+        x11util::set_cursor_pos(x, y)
+    }
+
+    /// The window manager decides about focus on X11; `focus: false` and `focusable: false` in
+    /// the window's config keep pop-ups from taking it.
+    pub fn show_without_focus(win: &tauri::WebviewWindow) {
+        let _ = win.show();
+    }
+
+    /// Password managers flag their copies with a MIME type that `arboard` cannot see, so on
+    /// Linux they are not skipped.
+    pub fn clipboard_excluded() -> bool {
+        false
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod imp {
     pub fn with_input_attached<F: FnOnce()>(f: F) {
         f()

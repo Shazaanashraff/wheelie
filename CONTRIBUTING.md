@@ -8,7 +8,7 @@ Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT
 
 | I want to... | Do this |
 | --- | --- |
-| **Report a bug** | [Open a bug report](https://github.com/Shazaanashraff/wheelie/issues/new?template=bug_report.yml). Include your Wheelie and Windows versions and the steps to reproduce. |
+| **Report a bug** | [Open a bug report](https://github.com/Shazaanashraff/wheelie/issues/new?template=bug_report.yml). Include your Wheelie version, your operating system (and on Linux, X11 or Wayland) and the steps to reproduce. |
 | **Request a feature** | [Open a feature request](https://github.com/Shazaanashraff/wheelie/issues/new?template=feature_request.yml). Describe the problem first, then the change you would like. |
 | **Report a security issue** | Do not use a public issue. Follow [SECURITY.md](SECURITY.md). |
 | **Fix something or add a feature** | Read on. For anything bigger than a small fix, please open an issue first so we can agree on the approach before you spend time on it. |
@@ -27,7 +27,7 @@ Changes are judged against these, so they are worth knowing:
 
 ## Setting up
 
-You need [Node 22+](https://nodejs.org). To run the real app you also need [Rust](https://rustup.rs) and the Visual Studio C++ build tools on Windows.
+You need [Node 22+](https://nodejs.org). To run the real app you also need [Rust](https://rustup.rs), and on Windows the Visual Studio C++ build tools, or on Linux the [system libraries listed in the development guide](docs/development.md#prerequisites).
 
 ```sh
 git clone https://github.com/Shazaanashraff/wheelie.git
@@ -48,7 +48,7 @@ The [development guide](docs/development.md) covers running the full Tauri app, 
    npm run typecheck
    npm test
    npm run build
-   cargo test --manifest-path src-tauri/Cargo.toml   # if you touched Rust (Windows)
+   cargo test --manifest-path src-tauri/Cargo.toml   # if you touched Rust (Windows or Linux)
    ```
 4. **Update the changelog.** Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for anything a user would notice.
 5. **Open a pull request** against `main` and fill in the template. Screenshots or a short recording are very helpful for visual changes.
@@ -74,7 +74,7 @@ Optional prefixes such as `fix:`, `feat:` and `docs:` are fine but not required.
 - Keep logic that can be tested **separate from the DOM** (see `calcparse.ts` and `calcstate.ts`) and add tests next to it as `*.test.ts`.
 - Colours, spacing and motion come from CSS variables (`--accent`, `--fg`, `--spring`, ...). Do not hard-code them. Text on the accent colour uses `--on-accent`.
 - Do not set an icon's colour on its container. Tool and launcher icons share one colour, defined in `src/styles/icons.css`.
-- Rust: `cargo fmt`, and keep Windows-only code behind `cfg(windows)`. Pure logic (like `trigger.rs`) should stay free of OS calls so it can be unit tested.
+- Rust: `cargo fmt`, and keep OS-specific code behind `cfg(windows)` or `cfg(target_os = "linux")`. Pure logic (like `trigger.rs`) should stay free of OS calls so it can be unit tested.
 - Match the style of the surrounding code. An `.editorconfig` is provided.
 
 ## Adding a tool

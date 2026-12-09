@@ -1,4 +1,5 @@
 /** Microphone capture as mono 16 kHz float samples (what Whisper expects). Nothing is written to disk. */
+import { os, osText } from "../core/os.ts";
 
 export interface Recording {
   /** Stop and return everything recorded. */
@@ -23,7 +24,7 @@ registerProcessor("wheelie-rec", Rec);
 
 export const micErrorMessage = (e: unknown): string => {
   const name = (e as DOMException)?.name;
-  if (name === "NotAllowedError" || name === "SecurityError") return "Microphone is blocked. Allow it in Windows Settings > Privacy & security > Microphone.";
+  if (name === "NotAllowedError" || name === "SecurityError") return osText(os).micBlocked;
   if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone found.";
   if (name === "NotReadableError") return "The microphone is in use by another app.";
   return `Couldn't use the microphone: ${(e as Error)?.message ?? e}`;

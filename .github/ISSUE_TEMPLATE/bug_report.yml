@@ -38,9 +38,9 @@ body:
   - type: input
     id: windows
     attributes:
-      label: Windows version
-      description: Press Win + R, type `winver`, and copy the version line.
-      placeholder: "Windows 11 23H2 (build 22631)"
+      label: Operating system
+      description: On Windows, press Win + R, type `winver`, and copy the version line. On Linux, give your distribution and whether the session is X11 or Wayland (`echo $XDG_SESSION_TYPE`).
+      placeholder: "Windows 11 23H2 (build 22631), or Ubuntu 24.04, X11"
     validations:
       required: true
   - type: dropdown

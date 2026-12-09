@@ -1,6 +1,7 @@
 import { h, icon, uid } from "../../core/dom.ts";
 import { ic, LAUNCH_ICON_IDS, UI_ICONS } from "../../core/icons.ts";
 import { SLOT_COUNT, assignLaunch, assignTool, clearSlot, moveSlot, ringSlots, type Slot, type SlotList } from "../../core/model.ts";
+import { os, osText } from "../../core/os.ts";
 import type { Slice } from "../../overlay/ring.ts";
 import { LIBRARY, sliceOf, toolById } from "../../tools/registry.ts";
 import type { Page, StudioCtx } from "../ctx.ts";
@@ -59,7 +60,7 @@ export function ringPage(ctx: StudioCtx): Page {
 
     let chosen = "rocket";
     const name = h("input", { class: "input", placeholder: "Name, e.g. Chrome" });
-    const target = h("input", { class: "input", placeholder: String.raw`App path, folder or link, e.g. C:\Program Files\App\app.exe or https://...` });
+    const target = h("input", { class: "input", placeholder: osText(os).launchExample });
     const err = h("div", { class: "form-error" });
     const iconRow = h("div", { class: "icon-pick" });
     const drawIcons = () => iconRow.replaceChildren(...LAUNCH_ICON_IDS.map((id) => h("button", { class: "anim-host pick-ic" + (id === chosen ? " on" : ""), title: id, onClick: () => ((chosen = id), drawIcons()) }, ic(id, 22))));

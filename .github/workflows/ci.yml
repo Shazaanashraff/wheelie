@@ -29,7 +29,7 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  # The real app is Windows-only (global hooks), so it is built and tested on Windows.
+  # The real app needs OS-specific input hooks, so it is built and tested on each system it runs on.
   windows:
     name: Rust tests and installer (Windows)
     runs-on: windows-latest
@@ -59,5 +59,39 @@ jobs:
         with:
           name: wheelie-windows-portable-exe
           path: src-tauri/target/release/wheelie.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  # Linux (X11). The input test talks to a real X server, which xvfb-run provides.
+  linux:
+    name: Rust tests and packages (Linux)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb
+      - run: npm ci
+      - run: xvfb-run -a cargo test --manifest-path src-tauri/Cargo.toml
+      # Unsigned: only release builds have the updater signing key (see docs/releasing.md).
+      - run: npx tauri build --config src-tauri/tauri.unsigned.conf.json --bundles deb,rpm,appimage
+
+      # Test builds, for trying a pull request. Real releases come from release.yml.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheelie-linux-packages
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
           if-no-files-found: error
           retention-days: 14

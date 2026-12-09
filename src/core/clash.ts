@@ -4,6 +4,7 @@
  * offers and names the other app when it can tell.
  */
 import { KEYBOARD_LABELS, type Keyboard } from "./model.ts";
+import { clashExplanation, os as currentOs, type Os } from "./os.ts";
 
 export interface ShortcutStatus {
   id: string;
@@ -28,7 +29,7 @@ const HOW_TO_CHANGE: Record<string, string> = {
   "Flow Launcher": "change Flow Launcher's hotkey in its settings",
 };
 
-export function clashAdvice(current: Keyboard, statuses: readonly ShortcutStatus[]): ClashAdvice | null {
+export function clashAdvice(current: Keyboard, statuses: readonly ShortcutStatus[], os: Os = currentOs): ClashAdvice | null {
   const mine = statuses.find((s) => s.id === current);
   if (current === "off" || !mine?.taken) return null;
   const who = mine.owner ?? "Another app";
@@ -39,7 +40,7 @@ export function clashAdvice(current: Keyboard, statuses: readonly ShortcutStatus
   const instead = switchTo ? `Or switch Wheelie to ${label(switchTo)}, which nothing else uses.` : "Or open the wheel with a mouse button instead.";
   return {
     title: `${who} also uses ${label(current)}`,
-    body: `Windows gives the keys to only one of the two apps, so sometimes the wheel opens and sometimes ${mine.owner ?? "the other app"} does. ${keep} ${instead}`.replace(/\s+/g, " ").trim(),
+    body: `${clashExplanation(os, mine.owner)} ${keep} ${instead}`.replace(/\s+/g, " ").trim(),
     switchTo,
   };
 }
