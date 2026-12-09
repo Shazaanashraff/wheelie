@@ -82,6 +82,7 @@ function applySettings() {
   applyAppearance(settings);
   setMotionLevel(settings.motion);
   void invoke("set_trigger_config", { keyboard: settings.keyboard, mouse: settings.mouse, openAt: settings.openAt });
+  void invoke("set_auto_update", { on: settings.autoUpdate });
 }
 
 const ctx: ToolCtx = {

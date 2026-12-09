@@ -50,6 +50,7 @@ const ctx: StudioCtx = {
     saveSettings(settings); // the overlay window hears this through a storage event
     applyAll();
     if (patch.keyboard !== undefined || patch.mouse !== undefined || patch.openAt !== undefined) sendTriggers();
+    if (patch.autoUpdate !== undefined) void invoke("set_auto_update", { on: settings.autoUpdate });
   },
   go: (id) => show(id),
 };

@@ -45,6 +45,12 @@ test("the wheel opens at the pointer unless asked for the centre", () => {
   assert.equal(migrate({ openAt: "top-left" }, TOOLS, THEMES).openAt, "pointer");
 });
 
+test("automatic updates are on unless switched off", () => {
+  assert.equal(migrate({}, TOOLS, THEMES).autoUpdate, true);
+  assert.equal(migrate({ autoUpdate: false }, TOOLS, THEMES).autoUpdate, false);
+  assert.equal(migrate({ autoUpdate: "no" }, TOOLS, THEMES).autoUpdate, true);
+});
+
 test("Alt + Shift + Space is a keyboard trigger", () => {
   assert.equal(migrate({ keyboard: "alt+shift+space" }, TOOLS, THEMES).keyboard, "alt+shift+space");
   assert.equal(migrate({ keyboard: "win+space" }, TOOLS, THEMES).keyboard, "alt+space");

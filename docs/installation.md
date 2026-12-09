@@ -36,7 +36,9 @@ The hash printed should match the line for that file in `SHA256SUMS.txt`.
 
 ## Updating
 
-Download the newer installer from the [releases page](https://github.com/Shazaanashraff/wheelie/releases) and run it. It installs over the existing version and keeps your settings and notes. (Wheelie does not check for updates by itself: it makes no network calls, by design.) To see which version you have, open the Wheelie app and go to **General**, then **About**. Release notes are in the [changelog](../CHANGELOG.md).
+From version 0.1.0-beta.3 on, Wheelie updates itself. It checks GitHub shortly after it starts and every 6 hours. An update found at start installs straight away: a small progress window appears and Wheelie starts again by itself. One found later downloads quietly and installs at the next start, or when you click **Install now** in **General**, then **Updates**. Turn **Install updates automatically** off there to update by hand. Each update is signed, and Wheelie refuses any installer whose signature does not match.
+
+To update by hand (and to get from 0.1.0-beta.1 or beta.2, which cannot update themselves), download the newer installer from the [releases page](https://github.com/Shazaanashraff/wheelie/releases) and run it. It installs over the existing version and keeps your settings and notes. To see which version you have, open the Wheelie app and go to **General**, then **About**. Release notes are in the [changelog](../CHANGELOG.md).
 
 ## Uninstalling
 

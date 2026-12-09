@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Automatic updates from GitHub Releases.** Wheelie checks for a new version shortly after it starts and every 6 hours. An update found at start installs straight away and Wheelie restarts itself. One found later downloads quietly and installs at the next start, or at once with **Install now**. Updates are signed and checked against a key built into the app, and no token or account is involved. Switch it off, or check by hand, in **General**, then **Updates**. Versions 0.1.0-beta.1 and beta.2 cannot update themselves: install this version by hand once.
+
+### Changed
+
+- Wheelie now makes one kind of network request besides the voice model download: the update check, which reads the public list of releases on GitHub. The README and SECURITY.md say exactly what it sends.
+
 ## [0.1.0-beta.2] - 2026-12-09
 
 ### Added

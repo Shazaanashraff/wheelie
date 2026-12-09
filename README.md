@@ -144,7 +144,7 @@ Every animation can be tried live in the **motion gallery**: run `npm run dev` a
 In **Notes**, press the microphone, speak, then press **Done**. Your words are written into the note and saved as text like anything you type.
 
 - **Private.** Speech is turned into text on your PC by a small Whisper model. Audio is never uploaded and never saved.
-- **First use.** The model (about 45 MB) downloads once from Hugging Face, then works offline. You can pre-download it, or pick a more accurate or multilingual model, on the app's **Voice** page. This download is the only network access Wheelie ever makes.
+- **First use.** The model (about 45 MB) downloads once from Hugging Face, then works offline. You can pre-download it, or pick a more accurate or multilingual model, on the app's **Voice** page. Apart from this download, the only network access is the update check (see [Privacy](#privacy)).
 - Windows may ask for microphone access the first time.
 
 ## Privacy
@@ -152,6 +152,7 @@ In **Notes**, press the microphone, speak, then press **Done**. Your words are w
 Wheelie is local-only. No account, no telemetry, no analytics.
 
 - Wheelie installs Windows keyboard and mouse hooks to detect the trigger. They look only at Space, Alt and the mouse button you chose; nothing is recorded or sent anywhere. The code is in [`trigger.rs`](src-tauri/src/trigger.rs) and [`hook_win.rs`](src-tauri/src/hook_win.rs) if you want to check.
+- Network: the one-time voice model download, and the update check: Wheelie reads its public list of releases on GitHub when it starts and every 6 hours, and downloads a new version from there. No token or account is involved, and nothing about you or your PC is sent beyond what any web request carries (your IP address and Wheelie's version in the user agent). Turn it off in **General**, then **Updates**.
 - Notes are plain files in `Documents\Wheelie Notes`. Settings, to-dos and links live in the app's local data. Clipboard history is held in memory and cleared when you quit.
 - **Heads up:** while Wheelie runs, Alt + Space no longer opens the Windows window menu, and the mouse button you chose no longer works normally in other apps. Change or turn either off in **General**.
 
@@ -208,7 +209,7 @@ The UI also runs in any browser on any OS, without Rust: `npm run dev` (hold the
 
 Wheelie is early. The Windows-only code compiles and its logic and UI are tested on every change, but it has had little use on real machines so far, so expect a rough edge or two, especially around focus handling. Please [report them](https://github.com/Shazaanashraff/wheelie/issues/new?template=bug_report.yml).
 
-Ideas for next, in no particular order: an **Ask AI** tool (bring your own API key) · screenshot and screen recording · window snapping · a second ring of eight · currency in Units · a code-signed installer · in-app update notices. Vote for one, or suggest your own, in a [feature request](https://github.com/Shazaanashraff/wheelie/issues/new?template=feature_request.yml).
+Ideas for next, in no particular order: an **Ask AI** tool (bring your own API key) · screenshot and screen recording · window snapping · a second ring of eight · currency in Units · a code-signed installer. Vote for one, or suggest your own, in a [feature request](https://github.com/Shazaanashraff/wheelie/issues/new?template=feature_request.yml).
 
 ## Acknowledgements
 

@@ -42,6 +42,8 @@ export interface Settings {
   mouse: "middle" | "x1" | "x2" | "off";
   /** Where the ring (and the panel it opens) appears: at the pointer, or in the middle of the screen. */
   openAt: OpenAt;
+  /** Download and install new versions from GitHub Releases by itself. */
+  autoUpdate: boolean;
   slots: SlotList;
   voiceModel: VoiceModel;
 }
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keyboard: "alt+space",
   mouse: "middle",
   openAt: "pointer",
+  autoUpdate: true,
   slots: defaultSlots(),
   voiceModel: "tiny.en",
 };
@@ -116,6 +119,7 @@ export function migrate(raw: unknown, toolIds: readonly string[], themeIds: read
     keyboard: oneOf(r.keyboard, ["alt+space", "ctrl+alt+space", "alt+shift+space", "off"], d.keyboard),
     mouse: oneOf(r.mouse, ["middle", "x1", "x2", "off"], d.mouse),
     openAt: oneOf(r.openAt, ["pointer", "center"], d.openAt),
+    autoUpdate: typeof r.autoUpdate === "boolean" ? r.autoUpdate : d.autoUpdate,
     slots: slots === undefined ? defaultSlots() : normalizeSlots(slots, toolIds),
     voiceModel: oneOf(r.voiceModel, ["tiny.en", "base.en", "tiny"], d.voiceModel),
   };

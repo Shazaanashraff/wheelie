@@ -6,6 +6,14 @@ For maintainers. A release is a tag: pushing `vX.Y.Z` builds the Windows install
 
 [Semantic Versioning](https://semver.org/). While Wheelie is `0.x`, minor versions (`0.2.0`) may include larger changes and patch versions (`0.1.1`) are fixes. Tags with a hyphen (`v1.0.0-beta.1`) are published as **pre-releases**.
 
+## The updater signing key
+
+Installed copies of Wheelie update themselves from GitHub Releases (see `src-tauri/src/updater.rs`). Every release carries a `latest.json` naming its installer and the installer's signature, and the app installs only what is signed with the key whose public half is in `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
+
+- The private key is the repository secret `TAURI_SIGNING_PRIVATE_KEY` (no password). The maintainer keeps a copy at `%USERPROFILE%\.tauri\wheelie-updater.key`. **Back it up.** If it is lost, installed copies can no longer update themselves: a new key means a new public key in the app, so everyone would have to install that release by hand.
+- Never put it, or any GitHub token, in the app or the repository. Reading public releases needs no token.
+- The release workflow fails if no signature was produced (for example, if the secret is missing).
+
 ## Before the first release
 
 Releases are unsigned, so SmartScreen will warn users (the notes and installation guide explain this). The README also notes that the app has not yet been through wide testing on real machines, so a first tag such as `v0.1.0` is best published as a pre-release (`v0.1.0-beta.1`) until a few people have run it.
