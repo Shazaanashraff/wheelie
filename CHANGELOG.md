@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0-beta.3] - 2026-12-09
+
 ### Added
 
 - **Automatic updates from GitHub Releases.** Wheelie checks for a new version shortly after it starts and every 6 hours. An update found at start installs straight away and Wheelie restarts itself. One found later downloads quietly and installs at the next start, or at once with **Install now**. Updates are signed and checked against a key built into the app, and no token or account is involved. Switch it off, or check by hand, in **General**, then **Updates**. Versions 0.1.0-beta.1 and beta.2 cannot update themselves: install this version by hand once.
@@ -72,6 +74,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A light-theme calculator style that never applied, because it targeted an attribute nothing set.
 - Appearance rows no longer clip their labels in narrow windows.
 
-[Unreleased]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.2...HEAD
+[Unreleased]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.3...HEAD
+[0.1.0-beta.3]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.2...v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.1...v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/Shazaanashraff/wheelie/releases/tag/v0.1.0-beta.1
