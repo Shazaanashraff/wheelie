@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0-beta.2] - 2026-12-09
+
 ### Added
 
 - **A warning when another app uses the same shortcut.** If PowerToys Run, Flow Launcher or any other app has claimed Wheelie's keyboard shortcut, the app's Home and General pages say so, name the other app when they can, explain how to fix it, and offer a one-click switch to a free shortcut. The shortcut dropdown marks the ones already taken. The first time a clash is found, Wheelie opens its window to show the warning.
@@ -62,5 +64,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A light-theme calculator style that never applied, because it targeted an attribute nothing set.
 - Appearance rows no longer clip their labels in narrow windows.
 
-[Unreleased]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.1...HEAD
+[Unreleased]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.2...HEAD
+[0.1.0-beta.2]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.1...v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/Shazaanashraff/wheelie/releases/tag/v0.1.0-beta.1

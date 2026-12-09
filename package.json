@@ -1,7 +1,7 @@
 {
   "name": "wheelie",
   "private": true,
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "description": "A radial \"weapon wheel\" menu for Windows: hold a shortcut, point at a tool, let go.",
   "keywords": [
     "windows",
