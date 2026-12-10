@@ -233,7 +233,11 @@ impl State {
     /// Pass a decision of the machine on, and note whether the trigger is down.
     fn dispatch(&mut self, out: Out, source: Held) {
         match out.event {
-            Some(Event::Down { .. }) => self.held = source,
+            Some(Event::Down { x, y }) => {
+                self.held = source;
+                // The pointer is where the press was: only a real move is a Move, as on Windows.
+                self.last_pos = (x, y);
+            }
             Some(Event::Up) => {
                 if self.held == Held::Key {
                     // The wheel closed: stop an app that saw a bare Alt tap from showing its menu.
@@ -435,8 +439,15 @@ mod tests {
         assert_eq!([Mouse::Off, Mouse::Middle, Mouse::X1, Mouse::X2].map(button_of), [None, Some(2), Some(8), Some(9)]);
     }
 
+    /// The next event that is not a pointer move (the pointer may legitimately move meanwhile).
     fn expect(rx: &mpsc::Receiver<Event>, what: &str) -> Event {
-        rx.recv_timeout(Duration::from_secs(3)).unwrap_or_else(|_| panic!("no event for {what}"))
+        loop {
+            match rx.recv_timeout(Duration::from_secs(3)) {
+                Ok(Event::Move { .. }) => continue,
+                Ok(ev) => return ev,
+                Err(_) => panic!("no event for {what}"),
+            }
+        }
     }
 
     /// End to end against a real X server, with synthetic input from XTEST. Needs a display:
