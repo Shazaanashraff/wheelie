@@ -1,6 +1,6 @@
 # Releasing
 
-For maintainers. A release is a tag: pushing `vX.Y.Z` builds the Windows installer and publishes a GitHub Release with the installer, a portable `.exe` and `SHA256SUMS.txt`, using the changelog entry as the release notes.
+For maintainers. A release is a tag: pushing `vX.Y.Z` builds the Windows installer and publishes a GitHub Release with the installer, a portable `.exe` and `SHA256SUMS.txt`, using the changelog entry as the release notes. A second job then builds the Linux AppImage, `.deb` and `.rpm` and adds them to the same release, along with their checksums and the AppImage's entry in `latest.json`. If the Linux job fails, the release stands with the Windows files only: fix the cause and re-run that job.
 
 ## Versioning
 

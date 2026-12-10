@@ -95,3 +95,56 @@ jobs:
           fail_on_unmatched_files: true
           # v1.0.0-beta.1 and friends are published as pre-releases.
           prerelease: ${{ contains(github.ref_name, '-') }}
+
+  # Runs after the Windows job has published the release, and adds the Linux packages to it. If this
+  # job fails the release still stands, with the Windows files only.
+  linux:
+    name: Build and attach Linux packages
+    needs: release
+    runs-on: ubuntu-22.04
+    env:
+      TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev xvfb
+      - run: npm ci
+      - run: xvfb-run -a cargo test --manifest-path src-tauri/Cargo.toml
+      # Signs the AppImage for the in-app updater, with the same key as the Windows installer.
+      - name: Build (signed for the updater)
+        run: npx tauri build --bundles deb,rpm,appimage
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+
+      - name: Add the Linux files to the release
+        run: |
+          v="${TAG#v}"
+          bundle=src-tauri/target/release/bundle
+          mkdir release
+          cp "$(ls $bundle/appimage/*.AppImage | head -n 1)" "release/Wheelie_${v}_amd64.AppImage"
+          cp "$(ls $bundle/deb/*.deb | head -n 1)" "release/Wheelie_${v}_amd64.deb"
+          cp "$(ls $bundle/rpm/*.rpm | head -n 1)" "release/Wheelie_${v}_x86_64.rpm"
+          sig="$(ls $bundle/appimage/*.AppImage.sig | head -n 1)"
+          [ -n "$sig" ] || { echo "No updater signature was produced. Is the TAURI_SIGNING_PRIVATE_KEY secret set?"; exit 1; }
+
+          # The Windows job wrote these: add the Linux hashes and the AppImage to them.
+          gh release download "$TAG" --repo "$REPO" --pattern SHA256SUMS.txt --pattern latest.json --dir current
+          sed -i 's/\r$//' current/SHA256SUMS.txt   # the Windows job wrote CRLF line endings
+          (cd release && sha256sum *.AppImage *.deb *.rpm) >> current/SHA256SUMS.txt
+          node scripts/latest-json.mjs current/latest.json linux-x86_64 "https://github.com/$REPO/releases/download/$TAG/Wheelie_${v}_amd64.AppImage" "$sig"
+          cat current/SHA256SUMS.txt
+
+          gh release upload "$TAG" --repo "$REPO" --clobber release/* current/SHA256SUMS.txt current/latest.json

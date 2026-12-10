@@ -1,6 +1,7 @@
 import { h } from "../../core/dom.ts";
 import { ic } from "../../core/icons.ts";
 import type { VoiceModel } from "../../core/model.ts";
+import { os, osText } from "../../core/os.ts";
 import { group, row } from "../../core/ui.ts";
 import { voice } from "../../voice/engine.ts";
 import { VOICE_MODELS, isModelReady } from "../../voice/models.ts";
@@ -86,7 +87,7 @@ export function voicePage(ctx: StudioCtx): Page {
         h("div", { class: "pad stack" }, info, progress, dl),
       ),
       group("Microphone", h("div", { class: "pad" }, micTest())),
-      group("Using it", row("In Notes", h("span", { class: "hint" }, "Press the mic, speak, then Done"), "Windows may ask to allow the microphone the first time.")),
+      group("Using it", row("In Notes", h("span", { class: "hint" }, "Press the mic, speak, then Done"), osText(os).micAsk)),
     );
   }
   render();

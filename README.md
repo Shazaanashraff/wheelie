@@ -4,12 +4,12 @@
 
 # Wheelie
 
-**A radial menu for Windows. Hold a shortcut, point at a tool, let go.**
+**A radial menu for Windows and Linux. Hold a shortcut, point at a tool, let go.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Shazaanashraff/wheelie/ci.yml?branch=main&label=CI)](https://github.com/Shazaanashraff/wheelie/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/Shazaanashraff/wheelie?include_prereleases&label=release)](https://github.com/Shazaanashraff/wheelie/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
+![Platform: Windows 10/11 and Linux (X11)](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20%7C%20Linux%20(X11)-0078D6)
 
 [**Download**](https://github.com/Shazaanashraff/wheelie/releases/latest) ·
 [Install guide](docs/installation.md) ·
@@ -55,6 +55,10 @@ Inspired by [Helix](https://tryhelix.app/) on the Mac. Wheelie is an independent
 Wheelie opens its app window the first time, and from then on lives quietly in the tray and starts with Windows. There is also a **portable** `.exe` if you would rather not install. See the **[installation guide](docs/installation.md)** for the portable version, checksums, updating, uninstalling and troubleshooting.
 
 Requires Windows 10 or 11 (64-bit).
+
+### Linux (X11)
+
+Download from the [latest release](https://github.com/Shazaanashraff/wheelie/releases/latest): **`Wheelie_<version>_amd64.AppImage`** (any distribution; `chmod +x` it and run it), or the **`.deb`** (Debian, Ubuntu) or **`.rpm`** (Fedora, openSUSE). Wheelie needs an **X11 (Xorg) session**: Wayland does not let an app watch for a shortcut or place a window at the pointer, so on Wayland it only works over X11 apps. Pick "on Xorg" at the login screen for the full thing. See the [installation guide](docs/installation.md#linux).
 
 ## Using the wheel
 
@@ -145,16 +149,17 @@ In **Notes**, press the microphone, speak, then press **Done**. Your words are w
 
 - **Private.** Speech is turned into text on your PC by a small Whisper model. Audio is never uploaded and never saved.
 - **First use.** The model (about 45 MB) downloads once from Hugging Face, then works offline. You can pre-download it, or pick a more accurate or multilingual model, on the app's **Voice** page. Apart from this download, the only network access is the update check (see [Privacy](#privacy)).
-- Windows may ask for microphone access the first time.
+- Your system may ask for microphone access the first time.
 
 ## Privacy
 
 Wheelie is local-only. No account, no telemetry, no analytics.
 
-- Wheelie installs Windows keyboard and mouse hooks to detect the trigger. They look only at Space, Alt and the mouse button you chose; nothing is recorded or sent anywhere. The code is in [`trigger.rs`](src-tauri/src/trigger.rs) and [`hook_win.rs`](src-tauri/src/hook_win.rs) if you want to check.
+- Wheelie watches for its trigger with Windows keyboard and mouse hooks, or on Linux by asking the X server for exactly that shortcut and mouse button. Either way it looks only at Space, Alt and the mouse button you chose; nothing is recorded or sent anywhere. The code is in [`trigger.rs`](src-tauri/src/trigger.rs), [`hook_win.rs`](src-tauri/src/hook_win.rs) and [`hook_x11.rs`](src-tauri/src/hook_x11.rs) if you want to check.
 - Network: the one-time voice model download, and the update check: Wheelie reads its public list of releases on GitHub when it starts and every 6 hours, and downloads a new version from there. No token or account is involved, and nothing about you or your PC is sent beyond what any web request carries (your IP address and Wheelie's version in the user agent). Turn it off in **General**, then **Updates**.
 - Notes are plain files in `Documents\Wheelie Notes`. Settings, to-dos and links live in the app's local data. Clipboard history is held in memory and cleared when you quit.
-- **Heads up:** while Wheelie runs, Alt + Space no longer opens the Windows window menu, and the mouse button you chose no longer works normally in other apps. Change or turn either off in **General**.
+- **Heads up:** while Wheelie runs, Alt + Space no longer opens the window menu, and the mouse button you chose no longer works normally in other apps (the middle button no longer pastes the selection on Linux, for one). Change or turn either off in **General**. On Linux, Alt + Space is often the window manager's own shortcut: if it already holds it, Wheelie says so and offers a free one.
+- On Linux, clipboard history cannot tell that a password manager copied something, so those copies are kept in memory like any other until you quit.
 
 See [SECURITY.md](SECURITY.md) for the details and how to report a vulnerability.
 
@@ -171,14 +176,14 @@ Please be kind: everyone taking part follows the [Code of Conduct](CODE_OF_CONDU
 
 ## Build from source
 
-You need [Node 22+](https://nodejs.org). To run the real app you also need [Rust](https://rustup.rs) and the Visual Studio C++ build tools on Windows (WebView2 ships with Windows 10/11).
+You need [Node 22+](https://nodejs.org). To run the real app you also need [Rust](https://rustup.rs), and on Windows the Visual Studio C++ build tools (WebView2 ships with Windows 10/11), or on Linux the [Tauri system libraries](docs/development.md#prerequisites).
 
 ```sh
 git clone https://github.com/Shazaanashraff/wheelie.git
 cd wheelie
 npm install
 npm run tauri dev      # the real app, with the global hooks
-npm run tauri build    # the installer, in src-tauri/target/release/bundle/nsis
+npm run tauri build    # the installer: bundle/nsis on Windows; add --bundles deb,rpm,appimage on Linux
 ```
 
 The UI also runs in any browser on any OS, without Rust: `npm run dev` (hold the middle mouse button or Space to open the ring). More in the **[development guide](docs/development.md)**.
@@ -188,7 +193,7 @@ The UI also runs in any browser on any OS, without Rust: `npm run dev` (hold the
 | Path | What is there |
 | --- | --- |
 | [`src/`](src) | The UI: the wheel overlay, the tools, the Wheelie app window, themes, icons and motion |
-| [`src-tauri/`](src-tauri) | The Rust side: global hooks, windows, tray, startup and file access |
+| [`src-tauri/`](src-tauri) | The Rust side: global input (Windows hooks, X11 grabs), windows, tray, startup and file access |
 | [`scripts/`](scripts) | Version bumping and icon generation |
 | [`docs/`](docs) | Guides and the screenshots used here |
 | [`trailer/`](trailer) | The launch trailer (a separate Remotion project with its own `package.json`) |
@@ -207,7 +212,7 @@ The UI also runs in any browser on any OS, without Rust: `npm run dev` (hold the
 
 ## Status and roadmap
 
-Wheelie is early. The Windows-only code compiles and its logic and UI are tested on every change, but it has had little use on real machines so far, so expect a rough edge or two, especially around focus handling. Please [report them](https://github.com/Shazaanashraff/wheelie/issues/new?template=bug_report.yml).
+Wheelie is early. The OS-specific code compiles and its logic and UI are tested on every change, but it has had little use on real machines so far, so expect a rough edge or two, especially around focus handling. The Linux (X11) version is newer still: it has been tested against a virtual X server, not across the many desktops out there. Please [report them](https://github.com/Shazaanashraff/wheelie/issues/new?template=bug_report.yml).
 
 Ideas for next, in no particular order: an **Ask AI** tool (bring your own API key) · screenshot and screen recording · window snapping · a second ring of eight · currency in Units · a code-signed installer. Vote for one, or suggest your own, in a [feature request](https://github.com/Shazaanashraff/wheelie/issues/new?template=feature_request.yml).
 

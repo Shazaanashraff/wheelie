@@ -76,9 +76,20 @@
       "icons/128x128@2x.png",
       "icons/icon.ico"
     ],
+    "category": "Utility",
+    "shortDescription": "A radial menu: hold a shortcut, point at a tool, let go.",
+    "longDescription": "Wheelie is a radial weapon-wheel menu. Hold a shortcut or a mouse button, point at a tool, let go. Includes a calculator, notes, to-dos, clipboard history and more.",
     "windows": {
       "nsis": {
         "installMode": "currentUser"
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": ["xdg-utils"]
+      },
+      "rpm": {
+        "depends": ["xdg-utils"]
       }
     },
     "createUpdaterArtifacts": true

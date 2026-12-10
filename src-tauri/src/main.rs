@@ -4,14 +4,19 @@
 mod clip;
 #[cfg(windows)]
 mod hook_win;
+#[cfg(target_os = "linux")]
+mod hook_x11;
 mod hotkey;
+mod launch;
 mod notes;
 mod notes_core;
+mod toast;
 #[allow(dead_code)]
 mod trigger;
 mod updater;
-mod toast;
 mod winutil;
+#[cfg(target_os = "linux")]
+mod x11util;
 
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Mutex;
@@ -193,14 +198,24 @@ fn pump(app: AppHandle, rx: Receiver<Event>) {
 
 // ----- commands -------------------------------------------------------------
 
+/// Tell the input backend that the trigger settings or the overlay mode changed. The Windows
+/// hooks read them on every event; the X11 backend holds grabs that must be redone.
+fn input_settings_changed() {
+    #[cfg(target_os = "linux")]
+    hook_x11::wake();
+}
+
 #[tauri::command]
 fn set_trigger_config(keyboard: String, mouse: String, open_at: Option<String>) {
-    let mut c = trigger::CONFIG.lock().unwrap_or_else(|e| e.into_inner());
-    c.keyboard = trigger::Keyboard::parse(&keyboard);
-    c.mouse = trigger::Mouse::parse(&mouse);
-    if let Some(at) = open_at {
-        c.center = at == "center";
+    {
+        let mut c = trigger::CONFIG.lock().unwrap_or_else(|e| e.into_inner());
+        c.keyboard = trigger::Keyboard::parse(&keyboard);
+        c.mouse = trigger::Mouse::parse(&mouse);
+        if let Some(at) = open_at {
+            c.center = at == "center";
+        }
     }
+    input_settings_changed();
 }
 
 /// The overlay tells the input hooks what it is showing, so they know when a click outside it
@@ -208,6 +223,21 @@ fn set_trigger_config(keyboard: String, mouse: String, open_at: Option<String>) 
 #[tauri::command]
 fn overlay_mode(mode: String) {
     trigger::OVERLAY.lock().unwrap_or_else(|e| e.into_inner()).mode = OverlayMode::parse(&mode);
+    input_settings_changed();
+}
+
+/// A note for the app window when this desktop session cannot give Wheelie everything it
+/// needs. Only Wayland does that: it lets no app watch keys or place windows.
+#[tauri::command]
+fn session_notice() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    if std::env::var("XDG_SESSION_TYPE").is_ok_and(|t| t.eq_ignore_ascii_case("wayland")) {
+        return Some(
+            "This is a Wayland session. Wheelie runs through XWayland, so its shortcut and mouse button only work while an X11 app or the desktop has focus, and the desktop may not let it place the wheel under the pointer. For everything to work, pick an X11 (Xorg) session on the login screen."
+                .into(),
+        );
+    }
+    None
 }
 
 /// Show the overlay without the hold gesture (a timer went off, or a tool was opened from
@@ -276,7 +306,9 @@ fn clipboard_clear(state: tauri::State<AppState>) {
 #[tauri::command]
 fn paste_text(app: AppHandle, text: String) {
     std::thread::spawn(move || {
-        if let Ok(mut cb) = arboard::Clipboard::new() {
+        // Kept until the paste is done: on X11 the clipboard's contents go away with its owner.
+        let mut cb = arboard::Clipboard::new().ok();
+        if let Some(cb) = cb.as_mut() {
             let _ = cb.set_text(text);
         }
         if let Some(win) = app.get_webview_window("main") {
@@ -284,17 +316,19 @@ fn paste_text(app: AppHandle, text: String) {
         }
         std::thread::sleep(Duration::from_millis(120));
         winutil::send_paste();
+        std::thread::sleep(Duration::from_millis(250));
     });
 }
 
-/// Open a URL, file or app with the OS default handler (ShellExecute on Windows).
+/// Open a URL, file or app: ShellExecute on Windows; on Linux the default handler, or the
+/// command itself (see `launch`).
 #[tauri::command]
 fn open_target(target: String) -> Result<(), String> {
     let t = target.trim();
     if t.is_empty() {
         return Err("empty target".into());
     }
-    open::that_detached(t).map_err(|e| e.to_string())
+    launch::start(t)
 }
 
 // ----- the Wheelie app window, tray, first run ---------------------------------
@@ -369,6 +403,13 @@ fn warn_about_shortcut_clash(app: &tauri::App) {
 }
 
 fn main() {
+    // Wheelie needs X11: it grabs keys, moves the pointer and places its window by screen
+    // position, none of which Wayland allows. With XWayland available, run through that.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("GDK_BACKEND").is_none() && std::env::var_os("DISPLAY").is_some() {
+        std::env::set_var("GDK_BACKEND", "x11");
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             // Starting Wheelie again (from the Start menu, say) brings the app forward.
@@ -380,6 +421,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             set_trigger_config,
             overlay_mode,
+            session_notice,
             hotkey::shortcut_status,
             updater::set_auto_update,
             updater::update_status,
@@ -402,6 +444,9 @@ fn main() {
             notes::notes_read,
             notes::notes_write,
             notes::notes_delete,
+            toast::toast_layout,
+            toast::toast_hide,
+            toast::toast_open_list,
         ])
         .on_window_event(|window, event| {
             // Closing a window (Alt+F4, the X) hides it: Wheelie lives in the tray and keeps
@@ -417,7 +462,9 @@ fn main() {
             let (tx, rx) = mpsc::channel::<Event>();
             #[cfg(windows)]
             hook_win::spawn(tx);
-            #[cfg(not(windows))]
+            #[cfg(target_os = "linux")]
+            hook_x11::spawn(tx);
+            #[cfg(not(any(windows, target_os = "linux")))]
             drop(tx);
             let handle = app.handle().clone();
             std::thread::Builder::new()
@@ -444,6 +491,3 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running Wheelie");
 }
-            toast::toast_layout,
-            toast::toast_hide,
-            toast::toast_open_list,

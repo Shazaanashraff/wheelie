@@ -7,22 +7,24 @@ How to build, run and test Wheelie. For the contribution process, see [CONTRIBUT
 | To do this | You need |
 | --- | --- |
 | Work on the UI, run tests, build the web bundle | [Node 22+](https://nodejs.org). Works on Windows, macOS and Linux. |
-| Run or build the real app | The above, plus [Rust](https://rustup.rs) (stable) and the Visual Studio C++ build tools, on **Windows**. WebView2 ships with Windows 10/11. |
+| Run or build the real app | The above, plus [Rust](https://rustup.rs) (stable) and, on **Windows**, the Visual Studio C++ build tools (WebView2 ships with Windows 10/11). On **Linux**, the [Tauri system libraries](https://v2.tauri.app/start/prerequisites/#linux): on Debian or Ubuntu, `sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev build-essential`, and `xvfb` to run the input test. |
 
-The real app uses Windows-only APIs (low-level input hooks), so it can only be built and run on Windows. Almost everything else can be developed anywhere, because the UI runs in an ordinary browser.
+The real app reads global input with OS-specific code (low-level hooks on Windows, X11 grabs on Linux), so it is built and run on those systems. Almost everything else can be developed anywhere, because the UI runs in an ordinary browser.
 
 ## Commands
 
 ```sh
 npm install              # once
 npm run dev              # UI in the browser at http://localhost:1420
-npm run tauri dev        # the real app, with the global hooks (Windows)
+npm run tauri dev        # the real app, with the global input hooks (Windows, Linux/X11)
 npm run typecheck        # TypeScript, no emit
 npm test                 # all frontend and script tests
 npm run build            # typecheck + production web build into dist/
 npm run tauri build -- --config src-tauri/tauri.unsigned.conf.json   # installer in src-tauri/target/release/bundle/nsis (Windows)
+npm run tauri build -- --config src-tauri/tauri.unsigned.conf.json --bundles deb,rpm,appimage   # Linux packages in src-tauri/target/release/bundle/
 npm run icons            # redraw the app icons from the character sprite
-cargo test --manifest-path src-tauri/Cargo.toml   # Rust tests (Windows)
+cargo test --manifest-path src-tauri/Cargo.toml   # Rust tests (Windows or Linux)
+xvfb-run -a cargo test --manifest-path src-tauri/Cargo.toml   # Linux, with the end-to-end input test against a virtual X server
 ```
 
 Release builds are signed for the in-app updater with a key only the release workflow has, so local and CI builds pass `tauri.unsigned.conf.json`, which switches that signing off.
@@ -56,7 +58,7 @@ src/
   gallery/          The motion gallery page
   styles/           base.css (layout, ring, panels, tools) and icons.css (icon colour and motion)
 src-tauri/
-  src/              Rust: input hooks, window handling, tray, clipboard, notes files
+  src/              Rust: input hooks (hook_win.rs, hook_x11.rs), window handling, tray, clipboard, notes files
   tauri.conf.json   App and window configuration
 index.html          Entry for the wheel        studio.html   Entry for the app window
 gallery.html        Entry for the motion gallery

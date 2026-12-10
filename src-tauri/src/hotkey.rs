@@ -1,6 +1,7 @@
 //! Is another app using Wheelie's keyboard shortcut?
 //!
-//! Launchers such as PowerToys Run and Flow Launcher claim Alt + Space with `RegisterHotKey`.
+//! On Linux, any app (or the window manager) that grabbed the keys first. On Windows, launchers
+//! such as PowerToys Run and Flow Launcher claim Alt + Space with `RegisterHotKey`.
 //! Wheelie listens through a low-level hook instead, so both apps react to the same keys and
 //! whichever Windows asks first wins: sometimes the wheel opens, sometimes the other app does.
 //! Windows has no call that says who owns a hotkey, but trying to register it ourselves (and
@@ -119,7 +120,27 @@ fn registered_elsewhere(c: Combo) -> bool {
     }
 }
 
-#[cfg(not(windows))]
+/// On X11 a shortcut belongs to whoever grabbed it first. Wheelie's own shortcut is held by
+/// Wheelie, so asking the server would always say "taken": for that one, ask whether the grab
+/// worked. The others are probed by trying to take them.
+#[cfg(target_os = "linux")]
+fn registered_elsewhere(c: Combo) -> bool {
+    use crate::x11util as xu;
+    let current = crate::trigger::CONFIG.lock().unwrap_or_else(|e| e.into_inner()).keyboard;
+    if Combo::parse(current.id()) == Some(c) {
+        return crate::hook_x11::key_grab_failed();
+    }
+    let mut mods = xu::MOD1;
+    if c.ctrl {
+        mods |= xu::CONTROL;
+    }
+    if c.shift {
+        mods |= xu::SHIFT;
+    }
+    xu::combo_taken(mods)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 fn registered_elsewhere(_c: Combo) -> bool {
     false
 }

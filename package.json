@@ -2,9 +2,10 @@
   "name": "wheelie",
   "private": true,
   "version": "0.1.0-beta.3",
-  "description": "A radial \"weapon wheel\" menu for Windows: hold a shortcut, point at a tool, let go.",
+  "description": "A radial \"weapon wheel\" menu for Windows and Linux: hold a shortcut, point at a tool, let go.",
   "keywords": [
     "windows",
+    "linux",
     "tauri",
     "radial-menu",
     "productivity",

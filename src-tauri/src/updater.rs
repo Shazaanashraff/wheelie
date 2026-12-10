@@ -124,13 +124,31 @@ async fn fetch(app: &AppHandle) -> Result<Option<(Update, Vec<u8>)>, String> {
 }
 
 /// Run the installer. On Windows this starts it and exits Wheelie; the installer restarts it.
+/// On Linux the AppImage is replaced in place, and Wheelie starts the new one itself.
 fn install(app: &AppHandle, update: Update, bytes: Vec<u8>) -> Result<(), String> {
     set_status(app, status("installing", Some(update.version.clone()), None));
-    update.install(bytes).map_err(|e| e.to_string())
+    let result = update.install(bytes).map_err(|e| e.to_string());
+    #[cfg(not(windows))]
+    if result.is_ok() {
+        app.restart();
+    }
+    result
 }
+
+/// Only an AppImage can replace itself. A .deb or .rpm is updated by downloading the newer package.
+fn can_self_update() -> bool {
+    cfg!(not(target_os = "linux")) || std::env::var_os("APPIMAGE").is_some()
+}
+
+const PACKAGE_NOTE: &str = "This copy was installed from a .deb or .rpm package, which cannot update itself. Download the newer package from the releases page.";
 
 /// One check. With `install_now`, an update found is installed straight away.
 async fn check(app: &AppHandle, install_now: bool) -> Status {
+    if !can_self_update() {
+        let next = status("error", None, Some(PACKAGE_NOTE.into()));
+        set_status(app, next.clone());
+        return next;
+    }
     if BUSY.swap(true, Ordering::SeqCst) {
         return update_status();
     }
@@ -159,6 +177,9 @@ async fn check(app: &AppHandle, install_now: bool) -> Status {
 
 /// Check shortly after start (installing anything found), then every few hours (download only).
 pub fn spawn(app: AppHandle) {
+    if !can_self_update() {
+        return;
+    }
     std::thread::Builder::new()
         .name("wheelie-updater".into())
         .spawn(move || {
