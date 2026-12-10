@@ -402,6 +402,9 @@ fn main() {
             notes::notes_read,
             notes::notes_write,
             notes::notes_delete,
+            toast::toast_layout,
+            toast::toast_hide,
+            toast::toast_open_list,
         ])
         .on_window_event(|window, event| {
             // Closing a window (Alt+F4, the X) hides it: Wheelie lives in the tray and keeps
@@ -444,6 +447,3 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running Wheelie");
 }
-            toast::toast_layout,
-            toast::toast_hide,
-            toast::toast_open_list,

@@ -58,8 +58,11 @@ let enterTimer: number | undefined;
 /** Bumped whenever something new opens, so a slow "closing" animation never hides a newer one. */
 let epoch = 0;
 
-/** A quick tap-and-release (under this) keeps the ring open instead of picking. */
-const TAP_MS = 280;
+/**
+ * A tap-and-release (under this) with nothing pointed at keeps the ring open instead of cancelling.
+ * Pressing a three-key shortcut takes longer than a mouse click, so this is not stingy.
+ */
+const TAP_MS = 450;
 
 const dpr = () => window.devicePixelRatio || 1;
 /** Physical px per CSS px for the monitor the overlay is on, as Rust last reported it. */
@@ -67,8 +70,8 @@ let scale = dpr();
 
 /**
  * Tell the input hooks what is showing. While the ring waits for a click they answer number
- * keys and Esc themselves, and while the ring waits or a panel is open, a click outside the
- * window closes it. Both work even when Windows refused to give the overlay focus.
+ * keys and Esc themselves, and while the ring is up (held or waiting) or a panel is open, a click
+ * outside the window closes it. Both work even when Windows refused to give the overlay focus.
  */
 const tell = (m: "idle" | "held" | "sticky" | "panel") => void invoke("overlay_mode", { mode: m });
 
@@ -164,7 +167,7 @@ async function activate(index: number) {
   const v = view;
   if (!slot || !v || mode !== "ring") return;
   sticky = false;
-  tell("held"); // the choice is made: number keys and outside clicks are no longer ours
+  tell("held"); // the choice is made: number keys are no longer ours
   const from = v.slicePoint(index);
   const committing = v.commit(index);
   if (slot.kind === "tool") {
@@ -197,9 +200,12 @@ function releaseRing() {
   void hide();
 }
 
-/** A click (or a second press of the trigger) while the ring waits: run the slice under it, or close. */
+/**
+ * A click (or a second press of the trigger) while the ring is up, whether the trigger is still
+ * held or the ring waits after a tap: run the slice under it, or close.
+ */
 function pickAt(x: number, y: number) {
-  if (mode !== "ring" || !sticky) return;
+  if (mode !== "ring") return;
   const i = clickTest(x - center.x, y - center.y, slices.length);
   if (i >= 0) void activate(i);
   else void hide();
@@ -280,7 +286,8 @@ window.addEventListener("keydown", (e) => {
 // is not focused). Once focused (tap mode) the DOM events take over.
 window.addEventListener("pointermove", (e) => pointerAt(e.clientX, e.clientY));
 
-// In tap mode, click a slice to run it; clicking the hub or anywhere off the ring closes it.
+// Click a slice to run it, whether the trigger is held or the ring waits after a tap; clicking the
+// hub or anywhere off the ring closes it.
 document.addEventListener("click", (e) => pickAt(e.clientX, e.clientY));
 
 // Clicking outside the panel (the window around it is transparent) dismisses it.
@@ -311,7 +318,7 @@ void listen<number>("ring:pick", (i) => {
 });
 void listen("overlay:escape", () => void hide());
 void listen("overlay:outside", () => {
-  if (mode === "ring" && sticky) void hide();
+  if (mode === "ring") void hide();
   else if (mode === "panel" && !pinned && performance.now() - panelOpenedAt > 250) void hide();
 });
 void listen<string>("app:open-tool", (id) => void openToolCentered(id));
