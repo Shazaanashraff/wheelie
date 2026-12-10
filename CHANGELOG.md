@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.0-beta.4] - 2026-12-10
+
+### Fixed
+
+- **Clicking while the ring is up.** Holding the shortcut and clicking a tool with the mouse did nothing until you let go, and clicking somewhere else did not close the ring. Both now work whether you are still holding the shortcut or tapped it. A tap now counts as a tap for up to 450 ms (it was 280 ms), which is easier to hit with a three-key shortcut.
+
 ## [0.1.0-beta.3] - 2026-12-09
 
 ### Added
@@ -74,7 +80,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A light-theme calculator style that never applied, because it targeted an attribute nothing set.
 - Appearance rows no longer clip their labels in narrow windows.
 
-[Unreleased]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.3...HEAD
+[Unreleased]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.4...HEAD
+[0.1.0-beta.4]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.3...v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.2...v0.1.0-beta.3
 [0.1.0-beta.2]: https://github.com/Shazaanashraff/wheelie/compare/v0.1.0-beta.1...v0.1.0-beta.2
 [0.1.0-beta.1]: https://github.com/Shazaanashraff/wheelie/releases/tag/v0.1.0-beta.1

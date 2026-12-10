@@ -64,6 +64,7 @@ Requires Windows 10 or 11 (64-bit).
 | Move to a slice and release | Opens that tool |
 | Release in the centre hub | Cancels |
 | A quick tap instead of a hold | The ring stays open: click a slice, press the trigger again over one, or press **1** to **8** |
+| Click a slice while still holding | Opens it straight away |
 | **Esc**, or click anywhere else | Closes it |
 | Click the tray icon | Opens the Wheelie app (right-click for Open / Quit) |
 

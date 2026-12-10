@@ -152,10 +152,11 @@ impl Overlay {
         x >= l && x < r && y >= t && y < b
     }
 
-    /// A click at `pt` should dismiss what is showing: it is outside the window while the ring
-    /// waits for a click or a panel is open. Clicks inside the window are the page's to handle.
+    /// A click at `pt` should dismiss what is showing: it is outside the window while the ring is
+    /// up (held or waiting for a click) or a panel is open. Clicks inside the window are the
+    /// page's to handle. The trigger's own button never gets here: its hook handles it first.
     pub fn dismisses(&self, pt: (i32, i32)) -> bool {
-        matches!(self.mode, OverlayMode::Sticky | OverlayMode::Panel) && !self.contains(pt)
+        matches!(self.mode, OverlayMode::Held | OverlayMode::Sticky | OverlayMode::Panel) && !self.contains(pt)
     }
 
     /// Keys the hooks answer themselves while the ring waits for a click: 1-8 (top row or number
@@ -425,12 +426,13 @@ mod tests {
     }
 
     #[test]
-    fn overlay_dismisses_only_outside_while_waiting() {
+    fn overlay_dismisses_only_outside_while_showing() {
         let mut o = Overlay { mode: OverlayMode::Panel, rect: (100, 100, 800, 800) };
         assert!(o.dismisses((50, 400)));
         assert!(!o.dismisses((400, 400)), "inside the window the page decides");
         o.mode = OverlayMode::Held;
-        assert!(!o.dismisses((50, 400)), "never while the trigger is held");
+        assert!(o.dismisses((50, 400)), "a click elsewhere cancels a ring that is still held");
+        assert!(!o.dismisses((400, 400)));
         o.mode = OverlayMode::Sticky;
         assert!(o.dismisses((900, 400)));
         o.mode = OverlayMode::Idle;
